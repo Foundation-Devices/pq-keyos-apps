@@ -1753,6 +1753,22 @@ mod tests {
     }
 
     #[test]
+    fn demo_profiles_match_the_setup_screen() {
+        for (shape, depth, budget, first, last) in [
+            (TreeShape::Unbalanced, 15, 16, 548, 773),
+            (TreeShape::Unbalanced, 31, 32, 548, 1031),
+            (TreeShape::Balanced, 5, 32, 612, 612),
+        ] {
+            let tree = FxmssStructure::new(shape, depth).unwrap();
+            assert_eq!(tree.stateful_budget(), budget);
+            assert_eq!(expected_signature_size(tree, Some(0)), first);
+            assert_eq!(expected_signature_size(tree, Some(budget - 1)), last);
+            assert_eq!(expected_signature_size(tree, Some(budget)), 5777);
+            assert_eq!(expected_signature_size(tree, None), 5777);
+        }
+    }
+
+    #[test]
     fn sha256_nist_vectors() {
         assert_eq!(
             to_hex(&sha256(b"")),

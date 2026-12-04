@@ -3,6 +3,10 @@
 
 [fs-generic]
 "os/fs" = [
+    "GetUsbReadAccess",
+    "GetUsbWriteAccess",
+    "GetUserReadAccess",
+    "GetAirlockReadAccess",
     "GetAirlockWriteAccess",
     "GetUserWriteAccess",
     "OpenDirMessage",

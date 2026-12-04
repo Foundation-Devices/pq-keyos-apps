@@ -13,7 +13,10 @@ use std::time::Instant;
 
 use serde::Serialize;
 use slint_keyos_platform::{
-    app_ui2, fs, qrcode,
+    app_ui2, fs,
+    gui_server_api::navigation::filepicker::{Location as PickerLocation, SelectFileOptions},
+    navigation::select_file,
+    qrcode,
     slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel},
 };
 
@@ -71,7 +74,6 @@ struct SignedArtifact {
     tamper_flipped: bool,
     saved_path: Option<String>,
     save_error: Option<&'static str>,
-    airlock_unavailable: bool,
 }
 
 #[derive(Serialize)]
@@ -202,6 +204,11 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
         let next_size = rec.next_signature_size();
 
         state.set_has_key(true);
+        if let Ok(structure) = rec.structure() {
+            state.set_first_stateful_bytes(
+                shrincs::expected_signature_size(structure, Some(0)) as i32
+            );
+        }
         state.set_is_stateless_mode(is_stateless);
         state.set_state_lost(rec.state_lost);
         state.set_next_sig_size_label(format_bytes_long(next_size).into());
@@ -239,9 +246,9 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
             state.set_vault_hero(format!("{remaining} signatures left").into());
             state
                 .set_vault_subtitle(format!("Budget {used} of {budget} · Stateful SHRINCS").into());
-            state.set_home_explainer_title("How it works".into());
+            state.set_home_explainer_title("Why this many signatures?".into());
             state.set_home_explainer_body(
-                "Passport records each use of this key. If that record is lost, the same key can still sign with a larger signature.".into(),
+                format!("You chose a profile with {budget} one-time slots at setup. Passport tracks each one to avoid using it twice.").into(),
             );
         }
 
@@ -287,8 +294,6 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
         state.set_tamper_flipped(art.tamper_flipped);
         state.set_verify_is_stateless(is_sl);
         state.set_proof_saved(art.saved_path.is_some());
-        state.set_internal_available(art.airlock_unavailable && art.saved_path.is_none());
-        state.set_saved_path_label(art.saved_path.clone().unwrap_or_default().into());
 
         if valid {
             state.set_verify_hero("Signature verified".into());
@@ -341,7 +346,6 @@ fn spawn_keygen(
     ctrl: Arc<Mutex<ControllerState>>,
     fs: Arc<FileSystem>,
     profile: KeyProfile,
-    return_home: bool,
 ) {
     if let Some(ui) = ui_weak.upgrade() {
         let state = ui.global::<AppState>();
@@ -377,18 +381,80 @@ fn spawn_keygen(
                 guard.vault = Some(record);
                 guard.last_sig = None;
                 guard.nonce = 0;
+                ui.global::<AppState>().set_page(0);
             } else {
                 ui.global::<AppState>()
                     .set_error_message("Could not create a demo key. Try again.".into());
             }
             let state = ui.global::<AppState>();
             state.set_busy(false);
-            if return_home {
-                state.set_page(0);
-            }
             sync_ui(&ui, &guard);
         });
     });
+}
+
+fn pick_folder_and_save(
+    fs: &FileSystem,
+    base: &str,
+    bytes: &[u8],
+) -> Result<Option<String>, &'static str> {
+    let options = SelectFileOptions::default().with_dir_selection_mode(true);
+    let selection = select_file::<gui_permissions::GuiPermissions>(options).map_err(|error| {
+        log::warn!("Folder picker failed: {error:?}");
+        "Could not open Files. Try again."
+    })?;
+    let Some((folder, selected)) = selection.as_ref().and_then(|result| result.files().first())
+    else {
+        return Ok(None);
+    };
+    let (location, label) = match selected {
+        PickerLocation::Internal => (fs::Location::User, "Internal"),
+        PickerLocation::Airlock => (fs::Location::Airlock, "Airlock"),
+        PickerLocation::External => (fs::Location::Usb, "External"),
+    };
+
+    let folder = folder.trim_matches('/');
+    let result = (|| -> Result<String, fs::Error> {
+        let dir = fs.open_dir(folder, location)?;
+        let name = dir.pick_next_filename(format!("shrincs-{base}.json"), None)?;
+        let path = if folder.is_empty() {
+            name
+        } else {
+            format!("{folder}/{name}")
+        };
+        let partial = format!("{path}.part");
+        let mut file = fs.open_file(
+            &partial,
+            location,
+            fs::OpenFlags {
+                read: false,
+                write: true,
+                create: true,
+            },
+        )?;
+        let write_result = (|| -> Result<(), fs::Error> {
+            file.set_len(0)?;
+            file.write_all(bytes)?;
+            file.flush()?;
+            Ok(())
+        })();
+        drop(file);
+        if let Err(error) = write_result.and_then(|()| fs.rename(&partial, &path, location)) {
+            let _ = fs.remove(&partial, location);
+            return Err(error);
+        }
+        Ok(format!("{label}/{path}"))
+    })();
+    result.map(Some).map_err(|error| {
+        log::warn!("Proof export failed in {label}: {error}");
+        match error {
+            fs::Error::AccessDenied => "Allow file access or choose another location.",
+            fs::Error::NoMedia | fs::Error::FileInUse => {
+                "Location unavailable. Choose another folder."
+            }
+            _ => "Could not save here. Check storage or choose another folder.",
+        }
+    })
 }
 
 fn app_main(cx: AppContext, ui: AppWindow) {
@@ -413,13 +479,7 @@ fn app_main(cx: AppContext, ui: AppWindow) {
             sync_ui(&ui, &guard);
             drop(guard);
             if existing.is_ok() {
-                spawn_keygen(
-                    ui.as_weak(),
-                    ctrl.clone(),
-                    fs.clone(),
-                    KeyProfile::Uxmss15,
-                    false,
-                );
+                ui.global::<AppState>().set_page(5);
             } else {
                 ui.global::<AppState>().set_error_message(
                     "The saved key could not be read. Reopen the app to retry.".into(),
@@ -433,8 +493,13 @@ fn app_main(cx: AppContext, ui: AppWindow) {
         let ctrl = ctrl.clone();
         ui.global::<Callbacks>().on_navigate(move |page| {
             let Some(ui) = ui_weak.upgrade() else { return };
-            ui.global::<AppState>().set_page(page.clamp(0, 4));
-            let guard = ctrl.lock().unwrap();
+            let state = ui.global::<AppState>();
+            let mut guard = ctrl.lock().unwrap();
+            if page == 5 {
+                state.set_setup_replaces_key(true);
+                guard.selected_profile = KeyProfile::Uxmss15;
+            }
+            state.set_page(page.clamp(0, 5));
             sync_ui(&ui, &guard);
         });
     }
@@ -466,8 +531,12 @@ fn app_main(cx: AppContext, ui: AppWindow) {
         let ctrl = ctrl.clone();
         let fs = fs.clone();
         ui.global::<Callbacks>().on_generate_key(move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            if ui.global::<AppState>().get_busy() || ui.global::<AppState>().get_page() != 5 {
+                return;
+            }
             let profile = ctrl.lock().unwrap().selected_profile;
-            spawn_keygen(ui_weak.clone(), ctrl.clone(), fs.clone(), profile, true);
+            spawn_keygen(ui_weak.clone(), ctrl.clone(), fs.clone(), profile);
         });
     }
 
@@ -614,7 +683,6 @@ fn app_main(cx: AppContext, ui: AppWindow) {
                         tamper_flipped: false,
                         saved_path: None,
                         save_error: None,
-                        airlock_unavailable: false,
                     };
                     Some(art)
                 });
@@ -658,69 +726,49 @@ fn app_main(cx: AppContext, ui: AppWindow) {
         let ui_weak = ui.as_weak();
         let ctrl = ctrl.clone();
         let fs = fs.clone();
-        ui.global::<Callbacks>().on_save_proof(move |internal| {
+        ui.global::<Callbacks>().on_save_proof(move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let mut guard = ctrl.lock().unwrap();
-            let Some(ref mut art) = guard.last_sig else {
-                return;
-            };
-
-            if art.tamper_flipped || art.saved_path.is_some() {
+            let state = ui.global::<AppState>();
+            if state.get_busy() {
                 return;
             }
-            let proof = art.export_proof();
-            let result = (|| -> Result<String, fs::Error> {
-                let data = serde_json::to_vec_pretty(&proof)
-                    .map_err(|_| fs::Error::InvalidBufferLength)?;
-                let location = if internal {
-                    fs::Location::User
-                } else {
-                    fs::Location::Airlock
+            let (base, bytes) = {
+                let guard = ctrl.lock().unwrap();
+                let Some(art) = &guard.last_sig else { return };
+                if art.tamper_flipped || art.saved_path.is_some() {
+                    return;
+                }
+                let proof = art.export_proof();
+                let Ok(bytes) = serde_json::to_vec_pretty(&proof) else {
+                    state.set_error_message("Could not prepare the proof file.".into());
+                    return;
                 };
-                let dir = fs.create_dir("shrincs", location)?;
-                let name = dir.pick_next_filename(format!("{}.json", proof.path), None)?;
-                let path = format!("shrincs/{name}");
-                let partial = format!("{path}.part");
-                {
-                    let mut file = fs.open_file(
-                        &partial,
-                        location,
-                        fs::OpenFlags {
-                            read: false,
-                            write: true,
-                            create: true,
-                        },
-                    )?;
-                    file.set_len(0)?;
-                    file.write_all(&data)?;
-                    file.flush()?;
-                }
-                fs.rename(partial, &path, location)?;
-                Ok(path)
-            })();
-            match result {
-                Ok(path) => {
-                    let volume = if internal { "Internal" } else { "Airlock" };
-                    log::info!("SHRINCS_PROOF_SAVED,volume={volume},path={path}");
-                    art.saved_path = Some(format!("{volume}/{path}"));
-                    art.save_error = None;
-                }
-                Err(error) => {
-                    log::warn!("Proof export failed: {error}");
-                    if !internal {
-                        art.airlock_unavailable =
-                            matches!(error, fs::Error::NoMedia | fs::Error::FileInUse);
-                    }
-                    art.save_error = Some(match error {
-                        fs::Error::AccessDenied => "Review file access in Settings > Apps.",
-                        fs::Error::NoMedia | fs::Error::FileInUse if !internal => {
-                            "Unplug USB or save to Internal."
+                (proof.path, bytes)
+            };
+            state.set_busy_title("Save to Files".into());
+            state.set_busy_detail("Choose a folder for the proof.".into());
+            state.set_busy(true);
+            let ui_weak = ui_weak.clone();
+            let ctrl = ctrl.clone();
+            let fs = fs.clone();
+            std::thread::spawn(move || {
+                let result = pick_folder_and_save(&fs, base, &bytes);
+                let _ = slint::invoke_from_event_loop(move || {
+                    let Some(ui) = ui_weak.upgrade() else { return };
+                    let mut guard = ctrl.lock().unwrap();
+                    if let Some(art) = &mut guard.last_sig {
+                        match result {
+                            Ok(path) => {
+                                art.saved_path = path;
+                                art.save_error = None;
+                            }
+                            Err(message) => art.save_error = Some(message),
                         }
-                        _ => "Check available storage and try again.",
-                    });
-                }
-            }
-            sync_ui(&ui, &guard);
+                    }
+                    ui.global::<AppState>().set_busy(false);
+                    sync_ui(&ui, &guard);
+                });
+            });
         });
     }
 

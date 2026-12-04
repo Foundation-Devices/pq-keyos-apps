@@ -69,7 +69,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Cross-verify Passport Prime SHRINCS proofs")
     parser.add_argument("--shrincs-py", default=Path(__file__).with_name("shrincs_bip_ref.py"), help="Path to SHRINCS/shrincs-bip/impl/shrincs.py")
     inputs = parser.add_mutually_exclusive_group()
-    inputs.add_argument("--file", type=Path, help="Airlock JSON file")
+    inputs.add_argument("--file", type=Path, help="Exported proof JSON file")
     inputs.add_argument("--proof", help="SHRINCS_PROOF JSON string (reads stdin if omitted)")
     args = parser.parse_args()
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 export global AppState {
-    // 0 = Home, 1 = Sign Transaction, 2 = Signed & Verify, 3 = Backup & Key, 4 = Full-Screen QR
+    // 0 = Home, 1 = Sign Transaction, 2 = Signed & Verify, 3 = Backup & Key, 4 = Full-Screen QR, 5 = New Key Setup
     in-out property <int> page: 0;
     in-out property <int> qr-return-page: 0;
 
@@ -17,6 +17,8 @@ export global AppState {
     in-out property <bool> has-key: false;
     in-out property <bool> is-stateless-mode: false;
     in-out property <bool> state-lost: false;
+    in-out property <bool> setup-replaces-key;
+    in-out property <int> first-stateful-bytes: 548;
     in-out property <int> tree-profile: 0; // 0 = UXMSS-15, 1 = UXMSS-31, 2 = BXMSS-5
     in-out property <string> vault-hero: "16 Stateful Sigs Left";
     in-out property <string> vault-subtitle: "Budget 0 of 16 · Stateful SHRINCS";
@@ -50,9 +52,7 @@ export global AppState {
     in-out property <float> verify-this-ratio: 0.07; // relative to 7,856 B FIPS-205
     in-out property <bool> verify-is-stateless: false;
     in-out property <bool> tamper-flipped: false;
-    in-out property <bool> internal-available;
     in-out property <bool> proof-saved: false;
-    in-out property <string> saved-path-label: "";
 
     // Full-screen QR state
     in-out property <string> qr-title: "Public Key";
@@ -72,7 +72,7 @@ export global Callbacks {
     callback sign-payload();
     callback toggle-tamper-bit();
     callback open-proof-qr();
-    callback save-proof(bool);
+    callback save-proof();
     callback close-qr();
     callback advance-qr-frame();
 }

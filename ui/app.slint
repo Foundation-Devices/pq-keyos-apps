@@ -10,6 +10,7 @@ import {
     ButtonVariant,
     ButtonState,
 } from "@ui/theme.slint";
+import { Radio } from "@ui/radio.slint";
 import { Dialog } from "@ui/dialog.slint";
 import { Button } from "@ui/button.slint";
 import {
@@ -576,8 +577,8 @@ export component AppWindow inherits Window {
 
                     SizeCompareRow {
                         label: AppState.verify-is-stateless ? "First stateful signature" : "Stateless SHRINCS";
-                        bytes-text: AppState.verify-is-stateless ? "548 B" : "5,777 B";
-                        ratio: AppState.verify-is-stateless ? 548 / 7856 : 5777 / 7856;
+                        bytes-text: AppState.verify-is-stateless ? AppState.first-stateful-bytes + " B" : "5,777 B";
+                        ratio: AppState.verify-is-stateless ? AppState.first-stateful-bytes / 7856 : 5777 / 7856;
                         bar-color: Brand.fg-secondary;
                     }
 
@@ -613,19 +614,12 @@ export component AppWindow inherits Window {
                 }
             }
 
-            if AppState.internal-available: AppButton {
-                width: 100%;
-                text: "Save to Internal";
-                tone: "secondary";
-                disabled: AppState.busy || AppState.tamper-flipped;
-                clicked => { Callbacks.save-proof(true); }
-            }
             AppButton {
                 width: 100%;
-                text: AppState.proof-saved ? "Proof saved" : "Save to Airlock";
+                text: AppState.proof-saved ? "Proof saved" : "Save to Files";
                 tone: AppState.proof-saved ? "secondary" : "primary";
                 disabled: AppState.busy || AppState.proof-saved || AppState.tamper-flipped;
-                clicked => { Callbacks.save-proof(false); }
+                clicked => { Callbacks.save-proof(); }
             }
         }
 
@@ -770,7 +764,78 @@ export component AppWindow inherits Window {
                 text: "New demo key";
                 tone: "primary";
                 disabled: AppState.busy;
-                clicked => { root.confirm-action = "new"; }
+                clicked => { Callbacks.navigate(5); }
+            }
+        }
+
+        if AppState.page == 5: VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: UISize.control-center-status-bar-height + 10px;
+            padding-bottom: 24px;
+            spacing: 16px;
+            PageHeader {
+                title: "Set up demo key";
+                show-back: AppState.setup-replaces-key;
+                disabled: AppState.busy;
+                back-clicked => { Callbacks.navigate(3); }
+            }
+            Text {
+                text: "Choose a signing profile";
+                font-family: Theme.font-primary;
+                font-size: 26px;
+                font-weight: 700;
+                color: Brand.fg;
+            }
+            Text {
+                text: "More one-time slots take longer to prepare. This choice is fixed for the new key.";
+                font-family: Theme.font-primary;
+                font-size: 18px;
+                color: Brand.fg-secondary;
+                wrap: word-wrap;
+            }
+            Rectangle {
+                background: Brand.surface;
+                border-radius: 20px;
+                vertical-stretch: 0;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 8px;
+                    for profile[index] in [
+                        { title: "16 slots · growing size", detail: "548 to 773 bytes · quickest setup" },
+                        { title: "32 slots · growing size", detail: "548 to 1,031 bytes · smaller early spends" },
+                        { title: "32 slots · fixed size", detail: "612 bytes for every stateful signature" }
+                    ]: Radio {
+                        width: 100%;
+                        height: 80px;
+                        label: profile.title;
+                        description: profile.detail;
+                        font-size: 20px;
+                        description-font-size: 16px;
+                        manage-checked-state: false;
+                        checked: AppState.tree-profile == index;
+                        disabled: AppState.busy;
+                        changed(value) => { Callbacks.select-tree-profile(index); }
+                    }
+                }
+            }
+            Text {
+                text: "All three can still sign without the counter using a 5,777-byte stateless signature.";
+                font-family: Theme.font-primary;
+                font-size: 18px;
+                color: Brand.muted;
+                wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            AppButton {
+                text: "Create key";
+                disabled: AppState.busy;
+                clicked => {
+                    if AppState.setup-replaces-key { root.confirm-action = "new"; }
+                    else { Callbacks.generate-key(); }
+                }
             }
         }
 
