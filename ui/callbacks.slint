@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 export global AppState {
-    // 0 = Home, 1 = Sign Transaction, 2 = Signed & Verify, 3 = Backup & Key, 4 = Full-Screen QR, 5 = New Key Setup
+    // 0 = Home, 1 = Sign Transaction, 2 = Signed & Verify, 3 = Backup & Key, 4 = Full-Screen QR, 5 = New Key Setup, 6 = Signing Settings
     in-out property <int> page: 0;
     in-out property <int> qr-return-page: 0;
 
@@ -19,15 +19,15 @@ export global AppState {
     in-out property <bool> state-lost: false;
     in-out property <bool> setup-replaces-key;
     in-out property <int> first-stateful-bytes: 548;
-    in-out property <int> tree-profile: 0; // 0 = UXMSS-15, 1 = UXMSS-31, 2 = BXMSS-5
-    in-out property <string> vault-hero: "16 Stateful Sigs Left";
-    in-out property <string> vault-subtitle: "Budget 0 of 16 · Stateful SHRINCS";
+    in-out property <int> tree-profile: 1; // 0 = UXMSS-15, 1 = UXMSS-31, 2 = BXMSS-5
+    in-out property <string> vault-hero: "32 low-fee signatures left";
+    in-out property <string> vault-subtitle: "Budget 0 of 32 · Stateful SHRINCS";
     in-out property <string> next-sig-size-label: "548 bytes";
     in-out property <string> home-explainer-title: "Post-quantum Bitcoin signer";
     in-out property <string> home-explainer-body: "Compact stateful SHA-256 signatures with stateless seed recovery.";
     in-out property <string> keygen-ms-label: "248 ms";
     in-out property <string> vault-fingerprint: "---- ---- ----";
-    in-out property <string> vault-spends-summary: "16 of 16 left";
+    in-out property <string> vault-spends-summary: "32 of 32 left";
 
     // Transaction review
     in-out property <int> selected-preset: 0;
@@ -36,6 +36,9 @@ export global AppState {
     in-out property <string> tx-signature-fee;
     in-out property <string> verified-fee;
     in-out property <string> setup-fee-example;
+    in-out property <int> setup-count;
+    in-out property <string> setup-first-fee;
+    in-out property <int> settings-return-page;
     in-out property <string> tx-amount-btc: "0.25 BTC";
     in-out property <string> tx-amount-usd: "$24,500";
     in-out property <string> tx-dest-label: "Recipient Address";
@@ -69,6 +72,7 @@ export global Callbacks {
     callback navigate(int);
     callback cycle-preset();
     callback select-tree-profile(int);
+    callback save-profile();
     callback generate-key();
     callback simulate-seed-restore();
     callback open-pubkey-qr();

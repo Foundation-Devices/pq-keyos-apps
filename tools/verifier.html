@@ -617,32 +617,26 @@
           <div id="profiles" class="comparison" hidden>
             <div>
               <div class="measure">
-                <span>Quick setup</span><strong>16 signatures</strong>
+                <span>Everyday default</span><strong>32 signatures</strong>
               </div>
-              <p>≈1,370 sats for the first signature · ≈1,933 for the last</p>
+              <p>First signature · about 1,370 sats at 10 sat/vB</p>
             </div>
             <div>
-              <div class="measure">
-                <span>Lower fees up front</span><strong>32 signatures</strong>
-              </div>
-              <p>≈1,370 sats for the first signature · ≈2,578 for the last</p>
-            </div>
-            <div>
-              <div class="measure">
-                <span>Consistent signing cost</span
-                ><strong>32 signatures</strong>
-              </div>
-              <p>≈1,530 sats per signature at the same fee rate</p>
+              <div class="measure"><span>Optional signing settings</span></div>
+              <p>
+                Choose a steady cost for all 32 signatures, or a smaller
+                allowance of 16. Settings apply to new keys.
+              </p>
             </div>
           </div>
           <div id="slot-budget" class="wallet-history" hidden>
             <div>
-              <h3>3 used · 13 left · slot 4 is next</h3>
+              <h3>3 used · 29 left · slot 4 is next</h3>
               <div class="slots" data-used="3" aria-hidden="true"></div>
             </div>
             <div>
-              <h3>16 used · no stateful slots left</h3>
-              <div class="slots" data-used="16" aria-hidden="true"></div>
+              <h3>32 used · no stateful slots left</h3>
+              <div class="slots" data-used="32" aria-hidden="true"></div>
             </div>
           </div>
           <div class="wallet-history" id="wallet-history" hidden>
@@ -1074,13 +1068,12 @@
             "One square = 16 bytes. Estimated signature cost at 10 sat/vB. A typical SegWit v0 signature uses about 71–72 bytes.",
         },
         {
-          headline: "When do you want to save on fees?",
+          headline: "Passport starts you with 32 lower-fee signatures.",
           story: [
-            "Quick setup gives you 16 everyday signatures. If you expect to sign more often, both 32-signature options give you twice as many.",
-            "With 32 signatures, “Lower fees up front” is cheaper for the first four. The fifth is a tie. From the sixth on, “Consistent signing cost” is cheaper.",
-            "We’ll choose Quick setup on Passport.",
+            "Tap Create key to use the everyday default. Your first signature adds about 1,370 sats at our example fee rate.",
+            "Prefer a steady cost? In Signing settings, you can choose a key whose signatures each add about 1,530 sats at that same rate.",
           ],
-          title: "Three profiles on Passport",
+          title: "Ready to use with one tap",
           diagram: "profiles",
           caption:
             "Example fee rate: 10 sat/vB. Estimates cover the signature’s share of the network fee.",
@@ -1088,16 +1081,16 @@
         {
           headline: "But the wallet has to keep count.",
           story: [
-            "We chose 16 slots. Each stateful signature uses one slot, and each slot is safe to use just once.",
+            "The default key starts with 32 slots. Each stateful signature uses one slot, and each slot is safe to use just once.",
             "After three signatures, Passport remembers to use slot four next. That record is the state.",
           ],
-          title: "16 stateful signatures on this demo key",
+          title: "32 stateful signatures on this demo key",
           diagram: "budget",
           caption:
-            "The slot count is fixed when the key is created. Once all 16 are used, this key needs another way to sign.",
+            "The slot count is fixed when the key is created. Once all 32 are used, this key needs another way to sign.",
         },
         {
-          headline: "What if you lose the count before you reach 16?",
+          headline: "What if you lose the count before you reach 32?",
           story: [
             "Imagine losing Passport after your third signature. You have your seed words, but no backup of the signing record.",
             "The words recover your keys. They can’t tell you which slots you’ve used. Reusing a one-time key could let someone forge a signature.",
@@ -1105,12 +1098,12 @@
           title: "The first four slots after three signatures",
           diagram: "recovery",
           caption:
-            "Thirteen slots were still unused. The replacement wallet can’t tell which ones.",
+            "Twenty-nine slots were still unused. The replacement wallet can’t tell which ones.",
         },
         {
           headline: "The same key can still sign.",
           story: [
-            "All 16 slots used? Signing record lost? Passport can switch to stateless signing.",
+            "All 32 slots used? Signing record lost? Passport can switch to stateless signing.",
             "The same public key verifies it. At 10 sat/vB, the recovery signature adds about 14,443 sats to the fee. The first everyday signature saves about 13,073 sats by comparison.",
             "We’re excited to demo both paths on Passport Prime hardware for the first time.",
           ],
@@ -1126,7 +1119,7 @@
       ];
       for (const grid of get("slot-budget").querySelectorAll(".slots")) {
         const used = Number(grid.dataset.used);
-        for (let i = 1; i <= 16; i++) {
+        for (let i = 1; i <= 32; i++) {
           const slot = document.createElement("span");
           slot.textContent = String(i);
           if (i <= used) slot.className = "spent";

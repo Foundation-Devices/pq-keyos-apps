@@ -24,7 +24,7 @@ use crate::shrincs::{
     sha256, shrincs_sign, shrincs_verify, SignaturePath, SHRINCS_PUBKEY_SIZE,
     SHRINCS_SL_SIGNATURE_SIZE,
 };
-use crate::vault::{load_vault, save_vault, KeyProfile, VaultRecord};
+use crate::vault::{load_profile, load_vault, save_profile, save_vault, KeyProfile, VaultRecord};
 
 app_ui2!("SHRINCS Signer");
 
@@ -106,6 +106,7 @@ impl SignedArtifact {
 struct ControllerState {
     vault: Option<VaultRecord>,
     selected_profile: KeyProfile,
+    default_profile: KeyProfile,
     selected_preset: usize,
     nonce: u64,
     last_sig: Option<SignedArtifact>,
@@ -113,10 +114,11 @@ struct ControllerState {
 }
 
 impl ControllerState {
-    fn new() -> Self {
+    fn new(default_profile: KeyProfile) -> Self {
         Self {
             vault: None,
-            selected_profile: KeyProfile::Uxmss15,
+            selected_profile: default_profile,
+            default_profile,
             selected_preset: 0,
             nonce: 0,
             last_sig: None,
@@ -197,6 +199,8 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
         format!("{first_fee} first · {last_fee} last")
     };
     state.set_setup_fee_example(fee_example.into());
+    state.set_setup_count(tree.stateful_budget() as i32);
+    state.set_setup_first_fee(first_fee.into());
     state.set_selected_preset(ctrl.selected_preset as i32);
 
     let preset = PRESETS[ctrl.selected_preset];
@@ -260,7 +264,7 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
                 .set_vault_subtitle(format!("Budget {used} of {budget} · Stateful SHRINCS").into());
             state.set_home_explainer_title("Why this many signatures?".into());
             state.set_home_explainer_body(
-                format!("You chose a profile with {budget} one-time slots at setup. Passport tracks each one to avoid using it twice.").into(),
+                format!("This key was created with {budget} one-time slots. Passport tracks each one to avoid using it twice.").into(),
             );
         }
 
@@ -476,16 +480,20 @@ fn app_main(cx: AppContext, ui: AppWindow) {
     theme::init(&ui);
 
     let fs = cx.fs.clone();
-    let ctrl = Arc::new(Mutex::new(ControllerState::new()));
+    let default_profile = load_profile(&fs).unwrap_or_else(|error| {
+        log::warn!("Could not load signing settings: {error}");
+        ui.global::<AppState>().set_error_message(
+            "Could not read signing settings. Review the default before creating a key.".into(),
+        );
+        KeyProfile::default()
+    });
+    let ctrl = Arc::new(Mutex::new(ControllerState::new(default_profile)));
     let qr_parts: Rc<RefCell<Option<ModelRc<SharedString>>>> = Rc::new(RefCell::new(None));
 
     let existing = load_vault(&fs);
     {
         let mut guard = ctrl.lock().unwrap();
         if let Ok(Some(rec)) = existing {
-            if let Ok(s) = rec.structure() {
-                guard.selected_profile = KeyProfile::from_structure(s);
-            }
             guard.vault = Some(rec);
             sync_ui(&ui, &guard);
         } else {
@@ -508,11 +516,16 @@ fn app_main(cx: AppContext, ui: AppWindow) {
             let Some(ui) = ui_weak.upgrade() else { return };
             let state = ui.global::<AppState>();
             let mut guard = ctrl.lock().unwrap();
-            if page == 5 {
+            if page == 6 {
+                state.set_settings_return_page(state.get_page());
+                guard.selected_profile = guard.default_profile;
+            } else if state.get_page() == 6 {
+                guard.selected_profile = guard.default_profile;
+            } else if page == 5 {
                 state.set_setup_replaces_key(true);
-                guard.selected_profile = KeyProfile::Uxmss15;
+                guard.selected_profile = guard.default_profile;
             }
-            state.set_page(page.clamp(0, 5));
+            state.set_page(page.clamp(0, 6));
             sync_ui(&ui, &guard);
         });
     }
@@ -543,12 +556,30 @@ fn app_main(cx: AppContext, ui: AppWindow) {
         let ui_weak = ui.as_weak();
         let ctrl = ctrl.clone();
         let fs = fs.clone();
+        ui.global::<Callbacks>().on_save_profile(move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let state = ui.global::<AppState>();
+            let mut guard = ctrl.lock().unwrap();
+            if save_profile(&fs, guard.selected_profile).is_err() {
+                state.set_error_message("Could not save signing settings. Try again.".into());
+                return;
+            }
+            guard.default_profile = guard.selected_profile;
+            state.set_page(state.get_settings_return_page());
+            sync_ui(&ui, &guard);
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        let ctrl = ctrl.clone();
+        let fs = fs.clone();
         ui.global::<Callbacks>().on_generate_key(move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             if ui.global::<AppState>().get_busy() || ui.global::<AppState>().get_page() != 5 {
                 return;
             }
-            let profile = ctrl.lock().unwrap().selected_profile;
+            let profile = ctrl.lock().unwrap().default_profile;
             spawn_keygen(ui_weak.clone(), ctrl.clone(), fs.clone(), profile);
         });
     }

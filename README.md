@@ -35,17 +35,17 @@ foundation sim
 
 With a configured SDK publisher identity, `foundation pack --release` produces `target/keyos/shrincs-signer.app`.
 
-1. On first launch, select a signing profile and tap **Create key**. With an existing key, open **Key & Backup → New demo key**. Review the options, then explicitly confirm replacement. The [draft’s FXMSS section](https://github.com/SHRINCS/shrincs-bip/blob/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7/SHRINCS.md#fxmss) assigns tree selection to the signer at key generation. Passport exposes three profiles:
+1. On first launch, tap **Create key** for 32 stateful signatures with low initial fees. **Signing settings**, accessible during setup and from **Key & Backup**, saves a preference for future keys. Back discards unsaved changes. With an existing key, open **Key & Backup → New demo key**. Review the default, then confirm replacement. The [draft’s FXMSS section](https://github.com/SHRINCS/shrincs-bip/blob/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7/SHRINCS.md#fxmss) assigns tree selection to the signer at key generation. Passport exposes three profiles:
 
    | Choice on Passport | Stateful signatures | Estimated fee for signature bytes at 10 sat/vB |
    | --- | --- | --- |
-   | Quick setup | 16, unbalanced depth 15 | ≈1,370 sats first to ≈1,933 last (548–773 bytes) |
-   | Lower fees up front | 32, unbalanced depth 31 | ≈1,370 sats first to ≈2,578 last (548–1,031 bytes) |
-   | Consistent signing cost | 32, balanced depth 5 | ≈1,530 sats each (612 bytes) |
+   | 16-signature key | 16, unbalanced depth 15 | ≈1,370 sats first to ≈1,933 last (548–773 bytes) |
+   | Lower fees at first (default) | 32, unbalanced depth 31 | ≈1,370 sats first to ≈2,578 last (548–1,031 bytes) |
+   | Steady signature cost | 32, balanced depth 5 | ≈1,530 sats each (612 bytes) |
 
    At the same fee rate, the 5,777-byte fallback signature contributes about 14,443 sats. These examples count witness signature bytes at one weight unit per byte, divided by four to obtain virtual bytes. A complete transaction also includes other inputs, outputs, data and rounding. [Bitcoin weight and virtual size](https://bips.dev/141/#transaction-size-calculations)
 
-   Select **Review transaction**, check the amount, fee and full recipient address, then slide to sign. The intro follows the 16-slot example. All three profiles use the same 5,777-byte stateless fallback. The chosen tree is fixed for the lifetime of the key.
+   Select **Review transaction**, check the amount, fee and full recipient address, then slide to sign. The intro follows the 32-slot default. All three profiles use the same 5,777-byte stateless fallback. The chosen tree is fixed for the lifetime of the key.
 2. Select **Flip one bit** to see verification fail. Select **Restore proof** to recover the original result.
 3. Tap **Save to Files**, select a storage location, open the desired folder, then confirm it in the system Files picker. Grant file access if prompted. The signed screen displays the saved JSON path. Open that file in the verifier on your computer. Cancelling the picker returns to the signed proof.
 4. Under **Key & Backup**, confirm **Simulate Seed Restore**. The demo keeps the public key and switches to 5,777-byte stateless signatures. This demonstrates loss of signing state. A real seed or Magic Backups restore is outside this demo.

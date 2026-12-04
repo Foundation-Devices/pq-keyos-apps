@@ -772,6 +772,12 @@ export component AppWindow inherits Window {
             Rectangle { vertical-stretch: 1; }
 
             AppButton {
+                text: "Signing settings";
+                tone: "secondary";
+                disabled: AppState.busy;
+                clicked => { Callbacks.navigate(6); }
+            }
+            AppButton {
                 width: 100%;
                 text: "New demo key";
                 tone: "primary";
@@ -795,18 +801,62 @@ export component AppWindow inherits Window {
                 back-clicked => { Callbacks.navigate(3); }
             }
             Text {
-                text: "How will you use this key?";
-                font-family: Theme.font-primary;
-                font-size: 26px;
-                font-weight: 700;
-                color: Brand.fg;
+                text: "Your everyday signing key";
+                font-family: Theme.font-primary; font-size: 28px; font-weight: 700;
+                color: Brand.fg; wrap: word-wrap;
+            }
+            Rectangle {
+                background: Brand.surface; border-radius: 20px; vertical-stretch: 0;
+                VerticalLayout {
+                    padding: 20px; spacing: 14px;
+                    Text {
+                        text: AppState.setup-count + " lower-fee signatures";
+                        font-family: Theme.font-primary; font-size: 26px; font-weight: 600; color: Brand.fg; wrap: word-wrap;
+                    }
+                    Text {
+                        text: "First signature: " + AppState.setup-first-fee;
+                        font-family: Theme.font-primary; font-size: Theme.font-size-md; color: Brand.fg-secondary; wrap: word-wrap;
+                    }
+                    Text {
+                        text: "Example fee rate: 10 sat/vB";
+                        font-family: Theme.font-primary; font-size: Theme.font-size-sm; color: Brand.muted; wrap: word-wrap;
+                    }
+                }
             }
             Text {
-                text: "Choose once for this key. More low-fee signatures take longer to prepare.";
-                font-family: Theme.font-primary;
-                font-size: 18px;
-                color: Brand.fg-secondary;
-                wrap: word-wrap;
+                text: "You can still spend after these run out. The next signature costs more.";
+                font-family: Theme.font-primary; font-size: Theme.font-size-md; color: Brand.fg-secondary; wrap: word-wrap;
+            }
+            Rectangle { vertical-stretch: 1; }
+            AppButton {
+                text: "Signing settings"; tone: "secondary"; disabled: AppState.busy;
+                clicked => { Callbacks.navigate(6); }
+            }
+            AppButton {
+                text: "Create key";
+                disabled: AppState.busy;
+                clicked => {
+                    if AppState.setup-replaces-key { root.confirm-action = "new"; }
+                    else { Callbacks.generate-key(); }
+                }
+            }
+        }
+
+        if AppState.page == 6: VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: UISize.control-center-status-bar-height + 10px;
+            padding-bottom: 24px;
+            spacing: 16px;
+            PageHeader {
+                title: "Signing settings"; show-back: true;
+                back-clicked => { Callbacks.navigate(AppState.settings-return-page); }
+            }
+            Text {
+                text: "Choose a default for new keys. Existing keys keep their settings.";
+                font-family: Theme.font-primary; font-size: Theme.font-size-md; color: Brand.fg-secondary; wrap: word-wrap;
             }
             Rectangle {
                 background: Brand.surface;
@@ -815,22 +865,22 @@ export component AppWindow inherits Window {
                 VerticalLayout {
                     padding: 16px;
                     spacing: 8px;
-                    for profile[index] in [
-                        { title: "Quick setup", detail: "16 signatures · fees start low and rise" },
-                        { title: "Lower fees up front", detail: "32 signatures · fees start low and rise" },
-                        { title: "Consistent signing cost", detail: "32 signatures · same size every time" }
+                    for profile in [
+                        { id: 1, title: "Lower fees at first", detail: "32 signatures per key · suggested" },
+                        { id: 2, title: "Steady signature cost", detail: "32 signatures of the same size" },
+                        { id: 0, title: "16-signature key", detail: "Same initial fees, fewer uses" }
                     ]: Radio {
                         width: 100%;
-                        height: 72px;
+                        height: 84px;
                         label: profile.title;
                         description: profile.detail;
-                        font-size: 20px;
-                        description-font-size: 17px;
+                        font-size: Theme.font-size-md;
+                        description-font-size: Theme.font-size-sm;
                         description-color: Brand.fg-secondary;
                         manage-checked-state: false;
-                        checked: AppState.tree-profile == index;
+                        checked: AppState.tree-profile == profile.id;
                         disabled: AppState.busy;
-                        changed(value) => { Callbacks.select-tree-profile(index); }
+                        changed(value) => { Callbacks.select-tree-profile(profile.id); }
                     }
                 }
             }
@@ -840,33 +890,19 @@ export component AppWindow inherits Window {
                 Text {
                     text: "Signature fee at 10 sat/vB";
                     font-family: Theme.font-primary;
-                    font-size: 17px;
+                    font-size: Theme.font-size-sm;
                     color: Brand.muted;
                 }
                 Text {
                     text: AppState.setup-fee-example;
                     font-family: Theme.font-primary;
-                    font-size: 21px;
+                    font-size: Theme.font-size-md;
                     font-weight: 600;
                     color: Brand.fg;
                 }
             }
-            Text {
-                text: "Lost your wallet and only have your seed words? You can still spend. That spend costs more.";
-                font-family: Theme.font-primary;
-                font-size: 18px;
-                color: Brand.fg-secondary;
-                wrap: word-wrap;
-            }
             Rectangle { vertical-stretch: 1; }
-            AppButton {
-                text: "Create key";
-                disabled: AppState.busy;
-                clicked => {
-                    if AppState.setup-replaces-key { root.confirm-action = "new"; }
-                    else { Callbacks.generate-key(); }
-                }
-            }
+            AppButton { text: "Save default"; clicked => { Callbacks.save-profile(); } }
         }
 
         if AppState.page == 4: VerticalLayout {

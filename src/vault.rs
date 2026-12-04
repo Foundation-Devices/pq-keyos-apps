@@ -12,9 +12,10 @@ use crate::shrincs::{
 
 const VAULT_FILE: &str = "shrincs_vault_v1.json";
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub enum KeyProfile {
     Uxmss15,
+    #[default]
     Uxmss31,
     Bxmss5,
 }
@@ -51,14 +52,32 @@ impl KeyProfile {
             Self::Bxmss5 => "BXMSS · d=5",
         }
     }
+}
 
-    pub fn from_structure(s: FxmssStructure) -> Self {
-        match (s.shape, s.depth) {
-            (TreeShape::Unbalanced, 31) => Self::Uxmss31,
-            (TreeShape::Balanced, 5) => Self::Bxmss5,
-            _ => Self::Uxmss15,
-        }
+const SETTINGS_FILE: &str = "signing_profile_v1.json";
+
+pub fn load_profile<P>(fs: &FileSystem<P>) -> Result<KeyProfile, slint_keyos_platform::fs::Error>
+where
+    P: CheckedPermissions + DurableFilePermissions,
+{
+    use slint_keyos_platform::fs::Error;
+    match fs.durable_file_read(SETTINGS_FILE, Location::AppData) {
+        Ok(data) => serde_json::from_slice(&data).map_err(|_| Error::InvalidBufferLength),
+        Err(Error::FileNotFound) => Ok(KeyProfile::default()),
+        Err(error) => Err(error),
     }
+}
+
+pub fn save_profile<P>(
+    fs: &FileSystem<P>,
+    profile: KeyProfile,
+) -> Result<(), slint_keyos_platform::fs::Error>
+where
+    P: CheckedPermissions + DurableFilePermissions,
+{
+    let data = serde_json::to_vec(&profile)
+        .map_err(|_| slint_keyos_platform::fs::Error::InvalidBufferLength)?;
+    fs.durable_file_write(SETTINGS_FILE, Location::AppData, &data)
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
