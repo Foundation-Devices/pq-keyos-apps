@@ -215,7 +215,8 @@
         position: absolute;
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: center;
       }
       .camera-bar {
         position: absolute;
@@ -635,6 +636,8 @@
         /iphone|continuity camera/i.test(d.label) &&
         !/desk view/i.test(d.label);
       function updateControls() {
+        sources.hidden = !!stream;
+        discover.hidden = !!stream;
         toggle.disabled = !sources.value && !stream && !pending;
         toggle.textContent = stream
           ? "Stop camera"
