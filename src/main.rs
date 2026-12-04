@@ -638,6 +638,10 @@ fn app_main(cx: AppContext, ui: AppWindow) {
         ui.global::<Callbacks>().on_sign_payload(move || {
             let Some(ui) = ui_weak.upgrade() else { return };
 
+            if ui.global::<AppState>().get_busy() {
+                return;
+            }
+
             let (seckey, pubkey, message, ctx_str, use_ctr, is_stateless) = {
                 let mut guard = ctrl.lock().unwrap();
                 let Some(ref mut rec) = guard.vault else {
@@ -683,17 +687,22 @@ fn app_main(cx: AppContext, ui: AppWindow) {
                 let state = ui.global::<AppState>();
                 state.set_busy(true);
                 if is_stateless {
-                    state.set_busy_title("Signing Stateless…".into());
-                    state.set_busy_detail("Computing stateless SHRINCS signature".into());
+                    state.set_busy_title("Signing with the recovery path…".into());
+                    state.set_busy_detail("Creating your stateless signature".into());
                 } else {
                     state.set_busy_title("Signing Stateful…".into());
                     state.set_busy_detail("Computing stateful SHRINCS signature".into());
                 }
             }
 
+            ui.window().request_redraw();
             let ui_weak = ui_weak.clone();
             let ctrl = ctrl.clone();
             std::thread::spawn(move || {
+                if is_stateless {
+                    // Let the first modal frame reach the display before heavy hashing starts.
+                    std::thread::sleep(std::time::Duration::from_millis(32));
+                }
                 let t0 = Instant::now();
                 let signed = shrincs_sign(&message, ctx_str.as_bytes(), &seckey, use_ctr, None);
                 let sign_us = t0.elapsed().as_micros();

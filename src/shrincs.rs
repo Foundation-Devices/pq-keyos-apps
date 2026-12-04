@@ -882,6 +882,11 @@ fn xmss_treehash(
     let mut auth = [[0u8; N]; SPHX_XMSS_HEIGHT];
 
     for idx in 0..leaf_count {
+        // On Passport, periodically block this CPU-bound worker so the UI can paint.
+        #[cfg(target_os = "xous")]
+        if idx % 8 == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
         let mut node = wots_tw_pubkey_gen(sk_seed, mid, layer, tree_address, idx);
         let mut h: u32 = 0;
         let mut cur_idx = idx;
@@ -1218,6 +1223,11 @@ fn fors_tree_sign_and_root(
     let mut secret_preimage = [0u8; N];
 
     for local_idx in 0..leaves_per_tree {
+        // FORS leaves are cheaper than XMSS leaves, so yield in larger batches.
+        #[cfg(target_os = "xous")]
+        if local_idx % 256 == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
         let global_idx = base_leaf + local_idx;
         let preimage = fors_sk_gen(sk_seed, mid, layer, tree_address, keypair_index, global_idx);
         if local_idx == target_local_leaf {

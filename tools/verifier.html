@@ -115,7 +115,6 @@
         padding-bottom: 6px;
         margin-bottom: -12px;
       }
-      #proof-fee .fee-head { margin: 8px 0; }
       @media (max-width: 700px) {
         .fee-head { margin-bottom: 0; }
       }
@@ -1024,8 +1023,8 @@
           <div id="demo" hidden>
             <h1>Proof verifier</h1>
             <p class="body">
-              Check a Passport signature locally with the SHRINCS reference
-              implementation.
+              Open a proof from Passport. Your computer checks whether the signature
+              matches the public key and signed digest in the file.
             </p>
             <div id="drop" class="drop">
               <button id="choose" class="primary" type="button">
@@ -1041,13 +1040,11 @@
             <section id="result" aria-live="polite" hidden>
               <h2 id="status"></h2>
               <p id="detail"></p>
-              <div id="proof-fee" hidden></div>
               <details id="details" hidden>
                 <summary>Proof details</summary>
                 <dl id="fields"></dl>
               </details>
             </section>
-            <p class="market" id="demo-market"></p>
           </div>
         </div>
         <div
@@ -1155,7 +1152,7 @@
       const halvingBtcUsd = 63995.14;
       const halvingPriceSource = "https://api.exchange.coinbase.com/products/BTC-USD/candles?start=2024-04-20T00:09:00Z&end=2024-04-20T00:10:00Z&granularity=60";
       const spikeSource = "https://assets.ctfassets.net/h62aj7eo1csj/6aeeTUuknj37LXZmFZzTRb/a69b7635cac3880ef594bdc07151eec0/GLXY_2024_Whitepaper_BTC-Mining-Mid-Year_v03.pdf#page=9";
-      let marketRate = null, bitcoinPrice = null, verifiedBytes = null;
+      let marketRate = null, bitcoinPrice = null;
       const dollars = new Intl.NumberFormat("en-US", {
         style: "currency", currency: "USD",
       });
@@ -1213,32 +1210,27 @@
         const clock = (time) => new Date(time).toLocaleTimeString([], {
           hour: "numeric", minute: "2-digit",
         });
-        for (const id of ["intro-market", "demo-market"]) {
-          const note = get(id);
-          note.replaceChildren(marketRate
-            ? quoteLink("fees/precise", "1-hour fee estimate · " + marketRate.value + " sat/vB", marketRate.time)
-            : "Example rate · 10 sat/vB");
-          note.append("  |  ", bitcoinPrice
-            ? quoteLink("prices", "BTC " + dollars.format(bitcoinPrice.value).replace(/\.00$/, ""), bitcoinPrice.time)
-            : "Live USD unavailable");
-          if (marketRate || bitcoinPrice) {
-            note.append(document.createElement("br"), "mempool.space · " +
-              [marketRate && "fees checked " + clock(marketRate.time),
-               bitcoinPrice && "price at " + clock(bitcoinPrice.time)].filter(Boolean).join(" · "));
-          }
-          note.append(
-            document.createElement("br"),
-            sourceLink(spikeSource, "2024 halving · 1,840 sat/vB",
-              "Galaxy Research · average of block median rates in the first hour after the halving"),
-            "  |  ",
-            sourceLink(halvingPriceSource, "BTC " + dollars.format(halvingBtcUsd),
-              "Coinbase · closing price for April 20, 2024 at 00:09 UTC, the halving minute"),
-          );
+        const note = get("intro-market");
+        note.replaceChildren(marketRate
+          ? quoteLink("fees/precise", "1-hour fee estimate · " + marketRate.value + " sat/vB", marketRate.time)
+          : "Example rate · 10 sat/vB");
+        note.append("  |  ", bitcoinPrice
+          ? quoteLink("prices", "BTC " + dollars.format(bitcoinPrice.value).replace(/\.00$/, ""), bitcoinPrice.time)
+          : "Live USD unavailable");
+        if (marketRate || bitcoinPrice) {
+          note.append(document.createElement("br"), "mempool.space · " +
+            [marketRate && "fees checked " + clock(marketRate.time),
+             bitcoinPrice && "price at " + clock(bitcoinPrice.time)].filter(Boolean).join(" · "));
         }
+        note.append(
+          document.createElement("br"),
+          sourceLink(spikeSource, "2024 halving · 1,840 sat/vB",
+            "Galaxy Research · average of block median rates in the first hour after the halving"),
+          "  |  ",
+          sourceLink(halvingPriceSource, "BTC " + dollars.format(halvingBtcUsd),
+            "Coinbase · closing price for April 20, 2024 at 00:09 UTC, the halving minute"),
+        );
         if (step < slides.length && slides[step].rows) drawComparison(slides[step]);
-        get("proof-fee").hidden = verifiedBytes == null;
-        if (verifiedBytes != null)
-          get("proof-fee").replaceChildren(feeHeader(), feeRow("This proof", verifiedBytes));
       }
       async function readQuote(endpoint) {
         const response = await fetch(marketAPI + endpoint, {
@@ -1525,6 +1517,16 @@
         drop.classList.remove("over");
         if (e.dataTransfer.files.length) verify(e.dataTransfer.files[0]);
       };
+      get("details").addEventListener("toggle", () => {
+        const details = get("details");
+        if (!details.open) return;
+        const pane = get("content");
+        const panel = pane.getBoundingClientRect();
+        const box = details.getBoundingClientRect();
+        const overflow = box.bottom - panel.bottom + 8;
+        if (overflow > 0)
+          pane.scrollTop += Math.min(overflow, Math.max(0, box.top - panel.top - 8));
+      });
       let request = 0;
       async function verify(file) {
         const id = ++request,
@@ -1534,8 +1536,6 @@
         get("result").hidden = false;
         get("details").hidden = true;
         get("details").open = false;
-        verifiedBytes = null;
-        get("proof-fee").hidden = true;
         fields.replaceChildren();
         status.className = "";
         status.textContent = "Checking signature…";
@@ -1562,14 +1562,12 @@
               data.bytes.toLocaleString("en-US") +
               " bytes"
             : "The signature does not match the key, digest and context in this file.";
-          verifiedBytes = data.valid ? data.bytes : null;
-          showMarket();
           get("details").hidden = false;
           for (const [label, value] of [
-            ["File", file.name],
             ["Public key", data.key],
             ["Signed digest", data.message],
             ["Context", data.context],
+            ["File", file.name],
           ]) {
             const term = document.createElement("dt"),
               item = document.createElement("dd");
@@ -1587,7 +1585,7 @@
       present(0);
       showMarket();
       refreshMarket();
-      setInterval(refreshMarket, 60000);
+      setInterval(() => { if (step < slides.length) refreshMarket(); }, 60000);
     </script>
   </body>
 </html>
