@@ -4,7 +4,14 @@ Start with a fresh demo key to show the 548-byte first signature. Open the local
 
 ## Visual introduction
 
-Advance the three screens at your own pace. On the first, point to the full grid and explain that Bitcoin fees depend partly on how much data a transaction carries. On the second, let the grid shrink before introducing the signing counter. On the third, explain that losing the counter costs space while preserving the ability to sign. Select **Enter demo**, start the camera, and choose the iPhone pointed at Passport.
+1. **Bitcoin today.** “When I spend from a Taproot address, my signature is just 64 bytes. With a typical SegWit v0 spend, it’s around 71 or 72. A sufficiently powerful quantum computer could break the cryptography behind either one. So what would it cost to replace it?”
+2. **The cost of going stateless.** “Here’s one hash-based alternative. I can sign from my seed alone, but look at the size: 7,856 bytes. That’s about 123 Taproot signatures’ worth of data for one signature. Imagine paying for that extra block space every time you spend.”
+3. **The cost of keeping state.** “We can make signatures smaller if my wallet remembers which signing slots it’s used. Now imagine I lose my Passport and my latest backup. I still have my seed words. They give me my key back, but how would I know which slot is safe to use next? Reusing one can compromise security.”
+4. **SHRINCS on Passport Prime.** “SHRINCS gives the same public key two ways to sign. My first everyday signature on this demo key is 548 bytes. If all I recover is my seed, I can still spend with a larger, 5,777-byte signature. We’re excited to demo this on Passport Prime hardware for the first time. Let me show you.”
+
+Use the arrow keys to advance, then select **Enter demo**. Choose the iPhone by name and select **Start camera**. If the browser hides camera names, use **Find cameras** and allow access. Keep the lower-right corner available for the presenter overlay.
+
+The Taproot baseline uses the default sighash. The ECDSA example includes the appended sighash byte and varies with the signing implementation. The 123× comparison applies to signature bytes. [BIP 340](https://bips.dev/340/) · [BIP 341](https://bips.dev/341/) · [BIP 66](https://bips.dev/66/) · [SHRINCS specification](https://github.com/SHRINCS/shrincs-bip/blob/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7/SHRINCS.md)
 
 ## Live walkthrough
 

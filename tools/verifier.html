@@ -70,40 +70,55 @@
         justify-content: center;
         flex-direction: column;
       }
-      .figure-label {
-        font-size: clamp(16px, 1.6vw, 26px);
-        font-weight: 550;
-        color: #b8c9c8;
-      }
-      .metric {
-        font-size: clamp(62px, 8.1vw, 146px);
-        font-weight: 550;
-        letter-spacing: -0.055em;
-        line-height: 0.96;
-        margin: 16px 0 26px;
-        font-variant-numeric: tabular-nums;
-      }
-      .metric small {
-        font-size: 0.25em;
+      .visual-title {
+        font-size: clamp(22px, 2.1vw, 36px);
+        line-height: 1.15;
+        font-weight: 560;
         letter-spacing: -0.035em;
-        color: #c4d3d1;
+        margin: 0 0 24px;
       }
-      #grid {
+      .comparison {
         display: grid;
-        grid-template-columns: repeat(32, 1fr);
-        gap: clamp(2px, 0.29vw, 5px);
-        width: 100%;
-        max-width: 720px;
+        gap: 24px;
       }
-      #grid i {
-        aspect-ratio: 1;
-        border-radius: 1.5px;
+      .measure {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: clamp(16px, 1.45vw, 25px);
+      }
+      .measure strong {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .track {
+        height: 10px;
         background: #314245;
+        margin-top: 9px;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .fill {
+        display: block;
+        height: 100%;
+        background: var(--cyan);
+      }
+      .baseline .fill {
+        background: #c6d5d2;
+      }
+      .recovery-row {
+        border-top: 1px solid #475b5c;
+        padding-top: 18px;
+      }
+      .recovery-row strong {
+        color: var(--cyan);
       }
       figcaption {
-        color: #c4d3d1;
-        font-size: 14px;
-        margin-top: 14px;
+        color: #b7c9c7;
+        font-size: clamp(13px, 1.1vw, 18px);
+        line-height: 1.35;
+        margin-top: 18px;
       }
       .copy {
         height: 100dvh;
@@ -206,6 +221,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
+        flex-wrap: wrap;
         z-index: 2;
       }
       .camera-bar select,
@@ -332,33 +348,28 @@
           font-size: 14px;
         }
         figure {
-          inset: 44px 20px 16px;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          grid-template-rows: auto auto 1fr;
-          gap: 4px 15px;
-          align-content: center;
+          inset: 42px 20px 10px;
         }
-        .figure-label {
-          align-self: end;
+        .visual-title {
+          font-size: 18px;
+          margin: 0 0 7px;
+        }
+        .comparison {
+          gap: 8px;
+        }
+        .measure {
           font-size: 14px;
         }
-        .metric {
-          font-size: 46px;
-          margin: 0;
+        .track {
+          height: 4px;
+          margin-top: 3px;
         }
-        .metric small {
-          font-size: 16px;
-        }
-        #grid {
-          grid-column: 2;
-          grid-row: 1/4;
-          align-self: center;
-          gap: 2px;
+        .recovery-row {
+          padding-top: 5px;
         }
         figcaption {
           font-size: 11px;
-          margin: 0;
+          margin-top: 8px;
         }
         .copy {
           height: 67dvh;
@@ -404,14 +415,9 @@
           Passport Prime <span>/ SHRINCS</span>
         </div>
         <figure id="figure">
-          <div class="figure-label" id="method"></div>
-          <div class="metric">
-            <span id="bytes"></span> <small>bytes</small>
-          </div>
-          <div aria-hidden="true" id="grid"></div>
-          <figcaption>
-            Each square represents 16 bytes of signature data.
-          </figcaption>
+          <h2 class="visual-title" id="visual-title"></h2>
+          <div class="comparison" id="comparison"></div>
+          <figcaption id="caption"></figcaption>
         </figure>
         <div class="camera" id="camera" hidden>
           <video
@@ -423,11 +429,13 @@
           ></video>
           <div class="camera-bar">
             <select id="sources" aria-label="Camera source">
-              <option value="">System camera</option></select
-            ><button id="toggle" type="button">Start camera</button>
+              <option value="">Select a camera</option>
+            </select>
+            <button id="discover" type="button">Find cameras</button>
+            <button id="toggle" type="button" disabled>Start camera</button>
           </div>
           <p id="cameraMessage" role="status">
-            Start the camera to show Passport here.
+            Choose your iPhone camera, then start the preview.
           </p>
         </div>
       </section>
@@ -477,28 +485,87 @@
     <script>
       const get = (id) => document.getElementById(id);
       const slides = [
-        [
-          "SLH-DSA-128s",
-          7856,
-          "Why signature size matters",
-          "One standard hash-based signature takes 7,856 bytes. In Bitcoin, signature data uses block space. At the same fee rate, more space costs more.",
-        ],
-        [
-          "Stateful SHRINCS",
-          548,
-          "A smaller everyday signature",
-          "SHRINCS is a proposal for Bitcoin. With this demo key, the first signature is just 548 bytes. Passport keeps a counter so each signing slot is used once.",
-        ],
-        [
-          "Stateless SHRINCS",
-          5777,
-          "Same key. Larger signature.",
-          "A seed backup can recover the key without its counter. SHRINCS can still sign on the stateless path. Let’s try both on Passport.",
-        ],
+        {
+          headline: "Today, a Taproot signature fits in 64 bytes.",
+          story:
+            "That’s what a typical Taproot spend puts on chain to authorize a payment. A typical SegWit v0 spend uses about 71–72 bytes of signature data. A powerful enough quantum computer could use an exposed public key to forge either kind of signature.",
+          title: "Bitcoin signatures today",
+          scale: 80,
+          rows: [
+            ["Taproot · Schnorr", "64 bytes", 64],
+            ["SegWit v0 · ECDSA", "≈71–72 bytes", 72],
+          ],
+          caption:
+            "Signature data for one signature. Taproot uses the default sighash here.",
+        },
+        {
+          headline: "What if every spend took 123× as much signature space?",
+          story:
+            "One post-quantum option, SLH-DSA-128s, can sign from a seed alone. That’s convenient for backups. But each signature takes 7,856 bytes. At the same fee rate, those extra bytes make every spend more expensive.",
+          title: "Signature bytes per spend",
+          scale: 7856,
+          rows: [
+            ["Taproot today", "64 bytes", 64],
+            ["Stateless · SLH-DSA-128s", "7,856 bytes", 7856],
+          ],
+          caption:
+            "About 123× the signature data. The rest of the transaction still counts toward its fee.",
+        },
+        {
+          headline: "You have your seed words. Which slot did you use last?",
+          story:
+            "A stateful signer makes smaller signatures by using each signing slot only once. Lose the device and its latest backup, and your seed can recover the key. It can’t tell you which slots you’ve already used. Guessing risks reusing a one-time key.",
+          title: "After a seed-only restore",
+          rows: [
+            ["Signing key", "Recovered"],
+            ["Last slot used", "Unknown"],
+          ],
+          caption:
+            "An old backup can also put the counter behind the last signature.",
+        },
+        {
+          headline: "SHRINCS lets one key do both.",
+          story:
+            "With the counter, our demo key’s first signature takes 548 bytes. Lose the counter but keep the seed, and the same key can still sign using 5,777 bytes. We’re excited to show you both paths on Passport Prime hardware for the first time.",
+          title: "One public key, two ways to sign",
+          scale: 7856,
+          rows: [
+            ["Taproot today", "64 bytes", 64],
+            ["SHRINCS · first stateful signature", "548 bytes", 548],
+            ["SHRINCS · stateless recovery", "5,777 bytes", 5777],
+          ],
+          caption:
+            "SHRINCS is a Bitcoin proposal. The live demo signs a sample payment digest.",
+        },
       ];
-      const cells = Array.from({ length: 491 }, () =>
-        get("grid").appendChild(document.createElement("i")),
-      );
+      function drawComparison(slide) {
+        get("visual-title").textContent = slide.title;
+        get("caption").textContent = slide.caption;
+        const rows = slide.rows.map(([label, value, bytes], i) => {
+          const row = document.createElement("div"),
+            measure = document.createElement("div");
+          measure.className = "measure";
+          const name = document.createElement("span"),
+            amount = document.createElement("strong");
+          name.textContent = label;
+          amount.textContent = value;
+          measure.append(name, amount);
+          row.append(measure);
+          if (slide.scale) {
+            const track = document.createElement("div"),
+              fill = document.createElement("span");
+            track.className = "track";
+            track.setAttribute("aria-hidden", "true");
+            fill.className = "fill";
+            fill.style.width = (100 * bytes) / slide.scale + "%";
+            track.append(fill);
+            row.append(track);
+            if (i === 0) row.className = "baseline";
+          } else row.className = "recovery-row";
+          return row;
+        });
+        get("comparison").replaceChildren(...rows);
+      }
       let step = 0;
       function present(position) {
         step = Math.max(0, Math.min(slides.length, position));
@@ -510,29 +577,20 @@
           ? "Passport Prime / SHRINCS"
           : "Introduction  ·  " + (step + 1) + " / " + slides.length;
         get("content").scrollTop = 0;
-        if (live) return;
+        if (live) {
+          refreshSources().catch(() =>
+            stopCamera("Choose Find cameras to request camera access."),
+          );
+          return;
+        }
         stopCamera();
-        const [method, bytes, headline, story] = slides[step];
-        get("method").textContent = method;
-        get("bytes").textContent = bytes.toLocaleString("en-US");
-        get("headline").textContent = headline;
-        get("narrative").textContent = story;
+        const slide = slides[step];
+        drawComparison(slide);
+        get("headline").textContent = slide.headline;
+        get("narrative").textContent = slide.story;
         get("next").textContent =
           step === slides.length - 1 ? "Enter demo" : "Next";
         get("back").hidden = step === 0;
-        cells.forEach((cell, i) => {
-          const fill = Math.max(0, Math.min(1, bytes / 16 - i)) * 100;
-          cell.style.background =
-            fill === 100
-              ? "var(--cyan)"
-              : fill === 0
-                ? ""
-                : "linear-gradient(to right,var(--cyan) " +
-                  fill +
-                  "%,#314245 " +
-                  fill +
-                  "%)";
-        });
       }
       get("next").onclick = () => present(step + 1);
       get("back").onclick = () => present(step - 1);
@@ -549,108 +607,169 @@
 
       const sources = get("sources"),
         toggle = get("toggle"),
-        video = get("video"),
+        discover = get("discover");
+      const video = get("video"),
         message = get("cameraMessage");
+      const media = navigator.mediaDevices;
       let stream = null,
-        cameraRequest = 0,
-        inventoryRequest = 0;
-      function stopCamera(text = "Start the camera to show Passport here.") {
-        cameraRequest++;
-        if (stream) stream.getTracks().forEach((track) => track.stop());
+        pending = false,
+        requestId = 0,
+        inventoryId = 0;
+      const isIPhone = (d) =>
+        /iphone|continuity camera/i.test(d.label) &&
+        !/desk view/i.test(d.label);
+      function updateControls() {
+        toggle.disabled = !sources.value && !stream && !pending;
+        toggle.textContent = stream
+          ? "Stop camera"
+          : pending
+            ? "Cancel"
+            : "Start camera";
+        sources.disabled = pending || sources.options.length <= 1;
+        discover.disabled = pending || !!stream;
+      }
+      function stopCamera(
+        text = "Choose your iPhone and start the preview. Use Find cameras if the list is empty.",
+      ) {
+        requestId++;
+        pending = false;
+        stream?.getTracks().forEach((track) => track.stop());
         stream = null;
         video.srcObject = null;
-        toggle.disabled = false;
-        toggle.textContent = "Start camera";
         message.hidden = false;
         message.textContent = text;
+        updateControls();
       }
       async function refreshSources() {
-        const version = ++inventoryRequest;
-        if (!navigator.mediaDevices?.enumerateDevices) return;
-        try {
-          const inputs = (
-            await navigator.mediaDevices.enumerateDevices()
-          ).filter((d) => d.kind === "videoinput" && d.deviceId);
-          if (version !== inventoryRequest) return;
-          const current =
-            stream?.getVideoTracks()[0]?.getSettings().deviceId ||
-            sources.value;
-          sources.replaceChildren(new Option("System camera", ""));
-          inputs.forEach((d, i) =>
-            sources.add(new Option(d.label || "Camera " + (i + 1), d.deviceId)),
-          );
-          sources.value = inputs.some((d) => d.deviceId === current)
-            ? current
+        if (!media?.enumerateDevices) return [];
+        const id = ++inventoryId;
+        const named = (await media.enumerateDevices()).filter(
+          (d) => d.kind === "videoinput" && d.deviceId && d.label,
+        );
+        if (id !== inventoryId) return [];
+        const current = sources.value;
+        const phones = named.filter(isIPhone);
+        sources.replaceChildren(new Option("Select a camera", ""));
+        for (const d of named) sources.add(new Option(d.label, d.deviceId));
+        sources.value = named.some((d) => d.deviceId === current)
+          ? current
+          : phones.length === 1
+            ? phones[0].deviceId
             : "";
-        } catch {
-          /* The system camera remains selectable when names are private. */
+        if (
+          stream &&
+          !named.some(
+            (d) =>
+              d.deviceId === stream.getVideoTracks()[0]?.getSettings().deviceId,
+          )
+        ) {
+          stopCamera(
+            "Camera disconnected. Reconnect your iPhone and find cameras again.",
+          );
+        }
+        updateControls();
+        return named;
+      }
+      function cameraError(e) {
+        return (
+          {
+            NotAllowedError:
+              "Allow camera access in this browser, then choose Find cameras.",
+            NotFoundError:
+              "Connect your iPhone, lock it, and select Find cameras again.",
+            OverconstrainedError:
+              "The selected camera is no longer available. Find cameras again.",
+            NotReadableError:
+              "The selected camera is busy. Close its other preview and try again.",
+          }[e.name] || e.message
+        );
+      }
+      async function findCameras() {
+        if (!media?.getUserMedia) {
+          stopCamera(
+            "Open this local page in Safari or Chrome to choose your iPhone.",
+          );
+          return;
+        }
+        const id = ++requestId;
+        pending = true;
+        updateControls();
+        try {
+          let named = await refreshSources();
+          if (id !== requestId) return;
+          if (!named.length) {
+            message.textContent =
+              "Allow camera access to reveal camera names. The preview stays off.";
+            const permissionStream = await media.getUserMedia({
+              audio: false,
+              video: true,
+            });
+            try {
+              if (id !== requestId) return;
+              named = await refreshSources();
+            } finally {
+              permissionStream.getTracks().forEach((track) => track.stop());
+            }
+          }
+          if (id !== requestId) return;
+          pending = false;
+          updateControls();
+          if (!stream)
+            message.textContent = sources.value
+              ? "Camera selected. Start the preview when you’re ready."
+              : "Choose your iPhone from the list. If it’s missing, lock it near your Mac or connect it by USB, then find cameras again.";
+        } catch (e) {
+          if (id === requestId) stopCamera(cameraError(e));
         }
       }
       async function startCamera() {
         const device = sources.value;
-        stopCamera("Waiting for camera access…");
-        const id = cameraRequest;
-        toggle.textContent = "Cancel";
+        if (!device) return;
+        stopCamera("Opening the selected camera…");
+        const id = requestId;
+        pending = true;
+        updateControls();
         try {
-          if (!navigator.mediaDevices?.getUserMedia)
-            throw new Error(
-              "Open this local page in Safari or Chrome to use a camera.",
-            );
-          const captured = await navigator.mediaDevices.getUserMedia({
+          const captured = await media.getUserMedia({
             audio: false,
             video: {
+              deviceId: { exact: device },
               width: { ideal: 1920 },
               height: { ideal: 1080 },
-              ...(device ? { deviceId: { exact: device } } : {}),
             },
           });
-          if (id !== cameraRequest) {
+          if (id !== requestId) {
             captured.getTracks().forEach((track) => track.stop());
             return;
           }
           stream = captured;
           const track = stream.getVideoTracks()[0];
           track.onended = () => {
-            if (id === cameraRequest) {
+            if (id === requestId) {
               stopCamera(
-                "Camera disconnected. Select a camera and start again.",
+                "Camera disconnected. Reconnect your iPhone and find cameras again.",
               );
-              refreshSources();
+              refreshSources().catch(() => {});
             }
           };
           video.srcObject = stream;
           await video.play();
-          if (id !== cameraRequest) return;
-          toggle.textContent = "Stop camera";
-          message.hidden = true;
-          await refreshSources();
-        } catch (error) {
-          if (id !== cameraRequest) return;
-          const reasons = {
-            NotAllowedError:
-              "Camera access was denied. Allow it in the browser, then start again.",
-            NotFoundError:
-              "No camera is available. Connect your iPhone or choose another camera.",
-            OverconstrainedError:
-              "That camera is unavailable. Choose another source.",
-            NotReadableError:
-              "The camera is busy. Close the other camera preview and try again.",
-          };
-          stopCamera(reasons[error.name] || error.message);
-          refreshSources();
+          if (id === requestId) {
+            pending = false;
+            message.hidden = true;
+            updateControls();
+          }
+        } catch (e) {
+          if (id === requestId) stopCamera(cameraError(e));
         }
       }
-      toggle.onclick = () =>
-        toggle.textContent === "Start camera" ? startCamera() : stopCamera();
-      sources.onchange = () => {
-        if (stream || toggle.textContent === "Cancel") startCamera();
-      };
-      navigator.mediaDevices?.addEventListener?.(
-        "devicechange",
-        refreshSources,
+      toggle.onclick = () => (stream || pending ? stopCamera() : startCamera());
+      discover.onclick = findCameras;
+      sources.onchange = () => stopCamera();
+      media?.addEventListener?.("devicechange", () =>
+        refreshSources().catch(() => {}),
       );
       window.addEventListener("pagehide", () => stopCamera());
-      refreshSources();
 
       const drop = get("drop"),
         input = get("file");

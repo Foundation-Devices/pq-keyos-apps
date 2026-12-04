@@ -12,9 +12,9 @@ From the repository root, with Python 3.11 or newer:
 python3 tools/local_verifier.py
 ```
 
-Open <http://127.0.0.1:8765>. Step through the three signature-size comparisons or select **Skip intro**. Choose a JSON proof from [the two simulator examples](tools/demo-proofs) or from Passport. Both examples use the same public key. The verifier checks the signature against the key, digest and context in the file. Compare the public key independently if you need to identify the signer.
+Open <http://127.0.0.1:8765>. Step through the four-screen introduction or select **Skip intro**. Choose a JSON proof from [the two simulator examples](tools/demo-proofs) or from Passport. Both examples use the same public key. The verifier checks the signature against the key, digest and context in the file. Compare the public key independently if you need to identify the signer.
 
-For recording, select **Start camera** and choose a camera source. On a compatible Mac, an iPhone can appear through [Continuity Camera](https://support.apple.com/en-us/102546). The live preview occupies the left half of the desktop layout. The lower-right corner stays clear for a presenter overlay. The page requests video only and processes proof files on the loopback server. No package installation is required.
+For recording, choose your iPhone by name, then select **Start camera**. If the device list is empty, select **Find cameras** and allow access so the browser can show camera names. A single recognized iPhone is preselected. The preview requests the selected device explicitly. On a compatible Mac, an iPhone can appear through [Continuity Camera](https://support.apple.com/en-us/102546). The live preview occupies the left half of the desktop layout. The lower-right corner stays clear for a presenter overlay. The page requests video only and processes proof files on the loopback server. No package installation is required.
 
 For a terminal result:
 
