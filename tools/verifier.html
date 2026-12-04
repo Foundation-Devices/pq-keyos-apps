@@ -92,20 +92,24 @@
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
-      .track {
-        height: 10px;
-        background: #314245;
-        margin-top: 9px;
-        border-radius: 3px;
-        overflow: hidden;
+      .byte-grid {
+        display: grid;
+        grid-template-columns: repeat(32, minmax(0, 1fr));
+        gap: clamp(2px, 0.2vw, 4px);
+        max-width: min(100%, 68dvh);
+        margin-top: 10px;
       }
-      .fill {
-        display: block;
-        height: 100%;
+      .byte-grid i {
+        aspect-ratio: 1;
+        border-radius: 1.5px;
         background: var(--cyan);
       }
-      .baseline .fill {
-        background: #c6d5d2;
+      .byte-grid .partial {
+        background: linear-gradient(
+          to right,
+          var(--cyan) var(--filled),
+          #314245 var(--filled)
+        );
       }
       .recovery-row {
         border-top: 1px solid #475b5c;
@@ -360,9 +364,17 @@
         .measure {
           font-size: 14px;
         }
-        .track {
-          height: 4px;
+        .byte-grid {
+          grid-template-columns: repeat(48, minmax(0, 1fr));
+          max-width: min(100%, 48dvh);
+          gap: 1px;
           margin-top: 3px;
+        }
+        .byte-grid i {
+          border-radius: 1px;
+        }
+        .stage:has(figure:not([hidden])) {
+          min-height: 235px;
         }
         .recovery-row {
           padding-top: 5px;
@@ -490,26 +502,23 @@
           story:
             "That’s what a typical Taproot spend puts on chain to authorize a payment. A typical SegWit v0 spend uses about 71–72 bytes of signature data. A powerful enough quantum computer could use an exposed public key to forge either kind of signature.",
           title: "Bitcoin signatures today",
-          scale: 80,
           rows: [
             ["Taproot · Schnorr", "64 bytes", 64],
             ["SegWit v0 · ECDSA", "≈71–72 bytes", 72],
           ],
-          caption:
-            "Signature data for one signature. Taproot uses the default sighash here.",
+          caption: "One square = 16 bytes. The ECDSA example shows 72 bytes.",
         },
         {
           headline: "What if every spend took 123× as much signature space?",
           story:
             "One post-quantum option, SLH-DSA-128s, can sign from a seed alone. That’s convenient for backups. But each signature takes 7,856 bytes. At the same fee rate, those extra bytes make every spend more expensive.",
           title: "Signature bytes per spend",
-          scale: 7856,
           rows: [
             ["Taproot today", "64 bytes", 64],
             ["Stateless · SLH-DSA-128s", "7,856 bytes", 7856],
           ],
           caption:
-            "About 123× the signature data. The rest of the transaction still counts toward its fee.",
+            "One square = 16 bytes. Four squares for Taproot, 491 for SLH-DSA-128s.",
         },
         {
           headline: "You have your seed words. Which slot did you use last?",
@@ -528,20 +537,19 @@
           story:
             "With the counter, our demo key’s first signature takes 548 bytes. Lose the counter but keep the seed, and the same key can still sign using 5,777 bytes. We’re excited to show you both paths on Passport Prime hardware for the first time.",
           title: "One public key, two ways to sign",
-          scale: 7856,
           rows: [
             ["Taproot today", "64 bytes", 64],
             ["SHRINCS · first stateful signature", "548 bytes", 548],
             ["SHRINCS · stateless recovery", "5,777 bytes", 5777],
           ],
           caption:
-            "SHRINCS is a Bitcoin proposal. The live demo signs a sample payment digest.",
+            "One square = 16 bytes. The live demo signs a sample payment digest.",
         },
       ];
       function drawComparison(slide) {
         get("visual-title").textContent = slide.title;
         get("caption").textContent = slide.caption;
-        const rows = slide.rows.map(([label, value, bytes], i) => {
+        const rows = slide.rows.map(([label, value, bytes]) => {
           const row = document.createElement("div"),
             measure = document.createElement("div");
           measure.className = "measure";
@@ -551,16 +559,24 @@
           amount.textContent = value;
           measure.append(name, amount);
           row.append(measure);
-          if (slide.scale) {
-            const track = document.createElement("div"),
-              fill = document.createElement("span");
-            track.className = "track";
-            track.setAttribute("aria-hidden", "true");
-            fill.className = "fill";
-            fill.style.width = (100 * bytes) / slide.scale + "%";
-            track.append(fill);
-            row.append(track);
-            if (i === 0) row.className = "baseline";
+          if (bytes !== undefined) {
+            const grid = document.createElement("div");
+            grid.className = "byte-grid";
+            grid.setAttribute("aria-hidden", "true");
+            const bytesPerBox = 16;
+            for (let offset = 0; offset < bytes; offset += bytesPerBox) {
+              const box = document.createElement("i");
+              const remaining = bytes - offset;
+              if (remaining < bytesPerBox) {
+                box.className = "partial";
+                box.style.setProperty(
+                  "--filled",
+                  (100 * remaining) / bytesPerBox + "%",
+                );
+              }
+              grid.append(box);
+            }
+            row.append(grid);
           } else row.className = "recovery-row";
           return row;
         });
