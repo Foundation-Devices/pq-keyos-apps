@@ -132,6 +132,29 @@
         font-weight: 500;
         margin: 0 0 12px;
       }
+      .slots {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 5px;
+      }
+      .slots span {
+        border: 1px solid var(--edge);
+        border-radius: 4px;
+        text-align: center;
+        padding: 5px 0;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .slots .spent {
+        background: var(--card);
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+      .slots .next-slot {
+        background: var(--copper);
+        color: #151319;
+        font-weight: 650;
+      }
       .keys {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -503,6 +526,14 @@
           font-size: 14px;
           margin-bottom: 4px;
         }
+        .slots {
+          gap: 2px;
+          grid-template-columns: repeat(16, minmax(0, 1fr));
+        }
+        .slots span {
+          font-size: 11px;
+          padding: 4px 0;
+        }
         .key-tile {
           grid-template-columns: auto auto;
           align-items: center;
@@ -571,9 +602,19 @@
         <figure id="figure">
           <h2 class="visual-title" id="visual-title"></h2>
           <div class="comparison" id="comparison"></div>
+          <div id="slot-budget" class="wallet-history" hidden>
+            <div>
+              <h3>3 used · 13 left · slot 4 is next</h3>
+              <div class="slots" data-used="3" aria-hidden="true"></div>
+            </div>
+            <div>
+              <h3>16 used · no stateful slots left</h3>
+              <div class="slots" data-used="16" aria-hidden="true"></div>
+            </div>
+          </div>
           <div class="wallet-history" id="wallet-history" hidden>
             <div>
-              <h3>Original wallet · after three payments</h3>
+              <h3>Original wallet · after three signatures</h3>
               <div class="keys"></div>
             </div>
             <div>
@@ -985,50 +1026,60 @@
       const get = (id) => document.getElementById(id);
       const slides = [
         {
-          headline: "Today, a Taproot signature fits in 64 bytes.",
+          headline: "Our first SHRINCS signature is 548 bytes.",
           story:
-            "That’s what a typical Taproot spend puts on chain to authorize a payment. A typical SegWit v0 spend uses about 71–72 bytes of signature data. A powerful enough quantum computer could use an exposed public key to forge either kind of signature.",
-          title: "Bitcoin signatures today",
-          rows: [
-            ["Taproot · Schnorr", "64 bytes", 64],
-            ["SegWit v0 · ECDSA", "≈71–72 bytes", 72],
-          ],
-          caption: "One square = 16 bytes. The ECDSA example shows 72 bytes.",
-        },
-        {
-          headline: "What if every spend took 123× as much signature space?",
-          story:
-            "One post-quantum option, SLH-DSA-128s, can sign from a seed alone. That’s convenient for backups. But each signature takes 7,856 bytes. At the same fee rate, those extra bytes make every spend more expensive.",
-          title: "Signature bytes per spend",
+            "SHRINCS is a proposal for quantum-resistant Bitcoin signatures. Its everyday signing method is called stateful signing. On this demo key, the first signature takes 548 bytes. That saves block space compared with the 7,856 bytes a standard hash-based alternative uses for every signature.",
+          title: "How much goes on chain?",
           rows: [
             ["Taproot today", "64 bytes", 64],
-            ["Stateless · SLH-DSA-128s", "7,856 bytes", 7856],
+            ["SHRINCS · first stateful signature", "548 bytes", 548],
+            ["SLH-DSA-128s", "7,856 bytes", 7856],
           ],
           caption:
-            "One square = 16 bytes. Four squares for Taproot, 491 for SLH-DSA-128s.",
+            "One square = 16 signature bytes. A typical SegWit v0 ECDSA signature uses about 71–72 bytes including its sighash byte.",
         },
         {
-          headline: "What if you lose your wallet?",
+          headline: "But the wallet has to keep count.",
           story:
-            "You’ve made three payments. Then you lose your wallet and its latest backup. Your seed words bring back all the keys, but they can’t tell you which ones you’ve already used. Using a one-time key twice could let someone forge a signature.",
-          title: "Each small signature needs a fresh key.",
+            "This demo key has 16 one-time signing slots. Each stateful signature uses one. After three signatures, Passport knows to use slot four next. That record is the state. Once all 16 are used, the key needs another way to sign.",
+          title: "16 stateful signatures on this demo key",
+          diagram: "budget",
+          caption:
+            "Each numbered tile is one signing slot. Other key configurations have different limits.",
+        },
+        {
+          headline: "What if you lose the count before you reach 16?",
+          story:
+            "Say you lose your Passport after the third signature. You still have your seed words, but no backup of the signing record. The words recover the same keys. They can’t tell your replacement wallet which ones are safe to use. Reusing one could let someone forge a signature.",
+          title: "The first four slots after three signatures",
           diagram: "recovery",
-          caption: "Which key can the replacement wallet safely use next?",
+          caption:
+            "Thirteen slots were still unused. The replacement wallet can’t tell which ones.",
         },
         {
-          headline: "SHRINCS lets one key do both.",
+          headline: "The same key can still sign.",
           story:
-            "With the counter, our demo key’s first signature takes 548 bytes. Lose the counter but keep the seed, and the same key can still sign using 5,777 bytes. We’re excited to show you both paths on Passport Prime hardware for the first time.",
+            "SHRINCS adds a stateless path. If all 16 slots are used, or the signing record is lost, Passport can make a 5,777-byte signature without the counter. It takes more block space, but the same public key verifies it. We’re excited to demo both paths on Passport Prime hardware for the first time.",
           title: "One public key, two ways to sign",
           rows: [
             ["Taproot today", "64 bytes", 64],
             ["SHRINCS · first stateful signature", "548 bytes", 548],
-            ["SHRINCS · stateless recovery", "5,777 bytes", 5777],
+            ["SHRINCS · stateless fallback", "5,777 bytes", 5777],
           ],
           caption:
-            "One square = 16 bytes. The live demo signs a sample payment digest.",
+            "One square = 16 signature bytes. The live demo signs a sample payment digest.",
         },
       ];
+      for (const grid of get("slot-budget").querySelectorAll(".slots")) {
+        const used = Number(grid.dataset.used);
+        for (let i = 1; i <= 16; i++) {
+          const slot = document.createElement("span");
+          slot.textContent = String(i);
+          if (i <= used) slot.className = "spent";
+          if (i === used + 1) slot.className = "next-slot";
+          grid.append(slot);
+        }
+      }
       const histories = get("wallet-history").querySelectorAll(".keys");
       for (const [row, history] of histories.entries()) {
         for (let index = 0; index < 4; index++) {
@@ -1055,8 +1106,9 @@
         get("caption").textContent = slide.caption;
         const recovery = slide.diagram === "recovery";
         get("wallet-history").hidden = !recovery;
-        get("comparison").hidden = recovery;
-        if (recovery) return;
+        get("slot-budget").hidden = slide.diagram !== "budget";
+        get("comparison").hidden = Boolean(slide.diagram);
+        if (slide.diagram) return;
         const rows = slide.rows.map(([label, value, bytes]) => {
           const row = document.createElement("div"),
             measure = document.createElement("div");
