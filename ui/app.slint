@@ -340,10 +340,8 @@ export component AppWindow inherits Window {
             PageHeader {
                 title: "Review demo";
                 show-back: true;
-                right-label: "Switch";
                 disabled: AppState.busy;
                 back-clicked => { Callbacks.navigate(0); }
-                right-clicked => { Callbacks.cycle-preset(); }
             }
 
             Rectangle {
@@ -359,7 +357,7 @@ export component AppWindow inherits Window {
 
                     HorizontalLayout {
                         Text {
-                            text: AppState.tx-header-label;
+                            text: "Send Bitcoin";
                             color: Brand.fg-secondary;
                             font-family: Theme.font-primary;
                             font-size: 18px;
@@ -401,6 +399,14 @@ export component AppWindow inherits Window {
                         }
                     }
 
+                    Text {
+                        text: AppState.tx-quote-label;
+                        color: Brand.fg-secondary;
+                        font-family: Theme.font-primary;
+                        font-size: 18px;
+                        horizontal-alignment: right;
+                    }
+
                     Rectangle {
                         width: 100%;
                         background: Brand.bg;
@@ -411,7 +417,7 @@ export component AppWindow inherits Window {
                             spacing: 12px;
 
                             Text {
-                                text: AppState.tx-dest-label;
+                                text: "Recipient Address";
                                 color: Brand.muted;
                                 font-family: Theme.font-primary;
                                 font-size: 18px;

@@ -28,37 +28,10 @@ use crate::vault::{load_profile, load_vault, save_profile, save_vault, KeyProfil
 
 app_ui2!("SHRINCS Signer");
 
-#[derive(Clone, Copy)]
-struct TxPreset {
-    header: &'static str,
-    amount_btc: &'static str,
-    amount_usd: &'static str,
-    dest_label: &'static str,
-    // Display the entire Bech32m address in four-character groups.
-    full_address: &'static str,
-    ctx: &'static str,
-}
-
+mod exchange_quote;
+const PAYMENT_SATS: u64 = 25_000_000;
+const PAYMENT_ADDRESS: &str = "bc1pn7skea9mawf5u6m2gh8kvx5j7mdt7345l6ecpyuu98ul3pt6jsusfzkjhw";
 const EXAMPLE_FEE_RATE: usize = 10; // satoshis per virtual byte
-
-const PRESETS: [TxPreset; 2] = [
-    TxPreset {
-        header: "Send Bitcoin",
-        amount_btc: "0.25 BTC",
-        amount_usd: "$24,500",
-        dest_label: "Recipient Address",
-        full_address: "bc1pn7skea9mawf5u6m2gh8kvx5j7mdt7345l6ecpyuu98ul3pt6jsusfzkjhw",
-        ctx: "bitcoin-tx",
-    },
-    TxPreset {
-        header: "Vault transfer",
-        amount_btc: "2.50 BTC",
-        amount_usd: "$245,000",
-        dest_label: "Vault Destination Address",
-        full_address: "bc1pn39ezwkv633apu6u0xlflaqe8axvnrelwy3dn94wsluj2660zx5qyp3prf",
-        ctx: "bitcoin-tx",
-    },
-];
 
 #[derive(Clone)]
 struct SignedArtifact {
@@ -107,7 +80,6 @@ struct ControllerState {
     vault: Option<VaultRecord>,
     selected_profile: KeyProfile,
     default_profile: KeyProfile,
-    selected_preset: usize,
     nonce: u64,
     last_sig: Option<SignedArtifact>,
     qr_frame_idx: usize,
@@ -119,7 +91,6 @@ impl ControllerState {
             vault: None,
             selected_profile: default_profile,
             default_profile,
-            selected_preset: 0,
             nonce: 0,
             last_sig: None,
             qr_frame_idx: 0,
@@ -127,10 +98,12 @@ impl ControllerState {
     }
 
     fn current_message(&self) -> [u8; 32] {
-        let preset = PRESETS[self.selected_preset];
         let material = format!(
-            "{}:{}:{}:{}:{}",
-            preset.header, preset.amount_btc, EXAMPLE_FEE_RATE, preset.full_address, self.nonce
+            "Send Bitcoin:{}:{}:{}:{}",
+            payment_btc(),
+            EXAMPLE_FEE_RATE,
+            PAYMENT_ADDRESS,
+            self.nonce
         );
         sha256(material.as_bytes())
     }
@@ -169,10 +142,21 @@ fn format_bytes_long(n: usize) -> String {
     format!("{} bytes", grouped(n))
 }
 
-fn signature_fee(bytes: usize) -> String {
+fn signature_fee_sats(bytes: usize) -> usize {
     // One witness byte weighs one weight unit; four weight units make one vbyte.
-    let sats = (bytes * EXAMPLE_FEE_RATE + 2) / 4;
-    format!("≈{} sats", grouped(sats))
+    (bytes * EXAMPLE_FEE_RATE + 2) / 4
+}
+
+fn signature_fee(bytes: usize) -> String {
+    format!("≈{} sats", grouped(signature_fee_sats(bytes)))
+}
+
+fn signature_fee_with_usd(bytes: usize) -> String {
+    format!(
+        "{} · {}",
+        signature_fee(bytes),
+        usd_value(signature_fee_sats(bytes) as u64)
+    )
 }
 
 fn render_qr_dark_on_white(payload: &str) -> slint::Image {
@@ -181,6 +165,28 @@ fn render_qr_dark_on_white(payload: &str) -> slint::Image {
         Color::from_rgb_u8(35, 31, 32),
         Color::from_rgb_u8(255, 255, 255),
     )
+}
+
+fn payment_btc() -> String {
+    let amount = format!(
+        "{}.{:08}",
+        PAYMENT_SATS / 100_000_000,
+        PAYMENT_SATS % 100_000_000
+    );
+    format!("{} BTC", amount.trim_end_matches('0').trim_end_matches('.'))
+}
+
+fn usd_value(sats: u64) -> String {
+    let cents = (sats * exchange_quote::BTC_USD_CENTS + 50_000_000) / 100_000_000;
+    let whole = (cents / 100).to_string();
+    let mut display = String::from("$");
+    for (i, digit) in whole.bytes().enumerate() {
+        if i != 0 && (whole.len() - i) % 3 == 0 {
+            display.push(',');
+        }
+        display.push(digit as char);
+    }
+    format!("{display}.{:02}", cents % 100)
 }
 
 fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
@@ -201,15 +207,12 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
     state.set_setup_fee_example(fee_example.into());
     state.set_setup_count(tree.stateful_budget() as i32);
     state.set_setup_first_fee(first_fee.into());
-    state.set_selected_preset(ctrl.selected_preset as i32);
 
-    let preset = PRESETS[ctrl.selected_preset];
-    state.set_tx_header_label(preset.header.into());
     state.set_tx_fee_label(format!("Example: {EXAMPLE_FEE_RATE} sat/vB").into());
-    state.set_tx_amount_btc(preset.amount_btc.into());
-    state.set_tx_amount_usd(preset.amount_usd.into());
-    state.set_tx_dest_label(preset.dest_label.into());
-    state.set_tx_addr_chunks(address_chunks(preset.full_address));
+    state.set_tx_addr_chunks(address_chunks(PAYMENT_ADDRESS));
+    state.set_tx_amount_btc(payment_btc().into());
+    state.set_tx_amount_usd(usd_value(PAYMENT_SATS).into());
+    state.set_tx_quote_label(exchange_quote::AS_OF.into());
 
     if let Some(ref rec) = ctrl.vault {
         let budget = rec.stateful_budget();
@@ -217,7 +220,7 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
         let remaining = budget.saturating_sub(used);
         let is_stateless = rec.is_stateless_mode();
         let next_size = rec.next_signature_size();
-        state.set_tx_signature_fee(signature_fee(next_size).into());
+        state.set_tx_signature_fee(signature_fee_with_usd(next_size).into());
 
         state.set_has_key(true);
         if let Ok(structure) = rec.structure() {
@@ -349,7 +352,7 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
         } else {
             format!("Stateful signature #{}", art.slot_used.unwrap_or(0) + 1).into()
         });
-        state.set_verified_fee(signature_fee(art.signature.len()).into());
+        state.set_verified_fee(signature_fee_with_usd(art.signature.len()).into());
         state.set_verify_this_bytes(format_bytes_short(art.signature.len()).into());
         state.set_verify_this_ratio((art.signature.len() as f32 / 7856.0).clamp(0.05, 1.0));
     } else {
@@ -533,17 +536,6 @@ fn app_main(cx: AppContext, ui: AppWindow) {
     {
         let ui_weak = ui.as_weak();
         let ctrl = ctrl.clone();
-        ui.global::<Callbacks>().on_cycle_preset(move || {
-            let Some(ui) = ui_weak.upgrade() else { return };
-            let mut guard = ctrl.lock().unwrap();
-            guard.selected_preset = (guard.selected_preset + 1) % PRESETS.len();
-            sync_ui(&ui, &guard);
-        });
-    }
-
-    {
-        let ui_weak = ui.as_weak();
-        let ctrl = ctrl.clone();
         ui.global::<Callbacks>().on_select_tree_profile(move |idx| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let mut guard = ctrl.lock().unwrap();
@@ -675,14 +667,13 @@ fn app_main(cx: AppContext, ui: AppWindow) {
                     None
                 };
 
-                let preset = PRESETS[guard.selected_preset];
                 let msg = guard.current_message();
                 guard.nonce = guard.nonce.wrapping_add(1);
                 (
                     seckey,
                     pubkey,
                     msg,
-                    preset.ctx.to_string(),
+                    "bitcoin-tx".to_string(),
                     chosen_ctr,
                     chosen_ctr.is_none(),
                 )

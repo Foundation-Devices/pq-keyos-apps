@@ -16,7 +16,7 @@ The Taproot baseline uses the default sighash. The ECDSA example includes the ap
 ## Live walkthrough
 
 1. **Key setup and home.** Show the 32-signature default. If desired, open **Signing settings** to show the alternatives and go back. Tap **Create key**. If replacing a disposable key, confirm **Replace key**. “Here’s the fresh key on Passport. All 32 slots are available. Let’s use the first one.”
-2. **Review transaction.** “Here’s a sample payment of 0.25 BTC. I can check the amount, estimated cost of the signature and full recipient address before I approve it.” Slide **Sign**.
+2. **Review transaction.** “Here’s a sample payment of 0.25 BTC. Passport shows its dollar value using the quote dated on screen. I can check the amount, estimated cost of the signature and full recipient address before I approve it.” Slide **Sign**.
 3. **Signed.** “My first signature adds about 1,370 sats at our example fee rate. Passport just verified it. If I flip one bit, verification fails.” Tap **Flip one bit**, then **Restore proof**.
 4. **Independent check.** Tap **Save to Files**, choose the folder you want in the system picker, and confirm. Open the saved JSON in the local verifier. “This computer checked the same signature with the proposal authors’ implementation. You can compare the public key and the signed digest.”
 5. **Recovery.** Open **Key & Backup**, note the Key ID, and confirm **Simulate Seed Restore**. “A seed can recover the key, but it can’t tell you which signing slots have already been used. That’s where keeping a current signing record matters. Magic Backups are relevant here, though this demo only simulates losing that record.”

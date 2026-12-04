@@ -30,8 +30,6 @@ export global AppState {
     in-out property <string> vault-spends-summary: "32 of 32 left";
 
     // Transaction review
-    in-out property <int> selected-preset: 0;
-    in-out property <string> tx-header-label: "Send Bitcoin";
     in-out property <string> tx-fee-label;
     in-out property <string> tx-signature-fee;
     in-out property <string> verified-fee;
@@ -39,9 +37,9 @@ export global AppState {
     in-out property <int> setup-count;
     in-out property <string> setup-first-fee;
     in-out property <int> settings-return-page;
-    in-out property <string> tx-amount-btc: "0.25 BTC";
-    in-out property <string> tx-amount-usd: "$24,500";
-    in-out property <string> tx-dest-label: "Recipient Address";
+    in-out property <string> tx-amount-btc;
+    in-out property <string> tx-amount-usd;
+    in-out property <string> tx-quote-label;
     in-out property <[string]> tx-addr-chunks;
     in-out property <string> tx-sig-badge: "Stateful · 548 bytes";
     in-out property <string> slide-thumb-label: "Sign";
@@ -70,7 +68,6 @@ export global AppState {
 
 export global Callbacks {
     callback navigate(int);
-    callback cycle-preset();
     callback select-tree-profile(int);
     callback save-profile();
     callback generate-key();
