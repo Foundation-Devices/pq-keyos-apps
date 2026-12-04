@@ -1152,6 +1152,8 @@
       const marketAPI = "https://mempool.space/api/v1/";
       const exampleRate = 10;
       const spikeRate = 1840;
+      const halvingBtcUsd = 63995.14;
+      const halvingPriceSource = "https://api.exchange.coinbase.com/products/BTC-USD/candles?start=2024-04-20T00:09:00Z&end=2024-04-20T00:10:00Z&granularity=60";
       const spikeSource = "https://assets.ctfassets.net/h62aj7eo1csj/6aeeTUuknj37LXZmFZzTRb/a69b7635cac3880ef594bdc07151eec0/GLXY_2024_Whitepaper_BTC-Mining-Mid-Year_v03.pdf#page=9";
       let marketRate = null, bitcoinPrice = null, verifiedBytes = null;
       const dollars = new Intl.NumberFormat("en-US", {
@@ -1167,12 +1169,12 @@
         }
         return header;
       }
-      function feeCell(bytes, rate) {
+      function feeCell(bytes, rate, btcUsd) {
         const sats = Math.round(bytes * rate / 4);
         const cell = document.createElement("strong");
         const satLabel = sats.toLocaleString("en-US") + " sats";
-        if (bitcoinPrice) {
-          const usd = sats * bitcoinPrice.value / 1e8;
+        if (btcUsd != null) {
+          const usd = sats * btcUsd / 1e8;
           const secondary = document.createElement("small");
           secondary.textContent = satLabel;
           cell.append(usd > 0 && usd < 0.01 ? "<$0.01" : dollars.format(usd), secondary);
@@ -1188,17 +1190,24 @@
         const size = document.createElement("small");
         size.textContent = bytes.toLocaleString("en-US") + " bytes";
         name.append(label, size);
-        row.append(name, feeCell(bytes, marketRate?.value ?? exampleRate), feeCell(bytes, spikeRate));
+        row.append(
+          name,
+          feeCell(bytes, marketRate?.value ?? exampleRate, bitcoinPrice?.value),
+          feeCell(bytes, spikeRate, halvingBtcUsd),
+        );
         return row;
       }
-      function quoteLink(endpoint, label, time) {
+      function sourceLink(url, label, title) {
         const link = document.createElement("a");
-        link.href = marketAPI + endpoint;
+        link.href = url;
         link.textContent = label;
         link.target = "_blank";
         link.rel = "noreferrer";
-        link.title = "mempool.space · " + new Date(time).toLocaleString();
+        link.title = title;
         return link;
+      }
+      function quoteLink(endpoint, label, time) {
+        return sourceLink(marketAPI + endpoint, label, "mempool.space · " + new Date(time).toLocaleString());
       }
       function showMarket() {
         const clock = (time) => new Date(time).toLocaleTimeString([], {
@@ -1211,20 +1220,20 @@
             : "Example rate · 10 sat/vB");
           note.append("  |  ", bitcoinPrice
             ? quoteLink("prices", "BTC " + dollars.format(bitcoinPrice.value).replace(/\.00$/, ""), bitcoinPrice.time)
-            : "USD unavailable");
+            : "Live USD unavailable");
           if (marketRate || bitcoinPrice) {
             note.append(document.createElement("br"), "mempool.space · " +
               [marketRate && "fees checked " + clock(marketRate.time),
                bitcoinPrice && "price at " + clock(bitcoinPrice.time)].filter(Boolean).join(" · "));
           }
-          const source = document.createElement("a");
-          source.href = spikeSource;
-          source.target = "_blank";
-          source.rel = "noreferrer";
-          source.textContent = "2024 halving spike · 1,840 sat/vB";
-          source.title = "Galaxy Research · average of block median rates in the hour after the April 20 halving";
-          note.append(document.createElement("br"), source);
-          if (bitcoinPrice) note.append(" · Both in today’s dollars");
+          note.append(
+            document.createElement("br"),
+            sourceLink(spikeSource, "2024 halving · 1,840 sat/vB",
+              "Galaxy Research · average of block median rates in the first hour after the halving"),
+            "  |  ",
+            sourceLink(halvingPriceSource, "BTC " + dollars.format(halvingBtcUsd),
+              "Coinbase · closing price for April 20, 2024 at 00:09 UTC, the halving minute"),
+          );
         }
         if (step < slides.length && slides[step].rows) drawComparison(slides[step]);
         get("proof-fee").hidden = verifiedBytes == null;
