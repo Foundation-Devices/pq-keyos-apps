@@ -617,21 +617,22 @@
           <div id="profiles" class="comparison" hidden>
             <div>
               <div class="measure">
-                <span>16 slots · growing</span><strong>548–773 bytes</strong>
+                <span>Quick setup</span><strong>16 signatures</strong>
               </div>
-              <p>Quickest setup of the three.</p>
+              <p>≈1,370 sats for the first signature · ≈1,933 for the last</p>
             </div>
             <div>
               <div class="measure">
-                <span>32 slots · growing</span><strong>548–1,031 bytes</strong>
+                <span>Lower fees up front</span><strong>32 signatures</strong>
               </div>
-              <p>Twice the slots. Later signatures get larger.</p>
+              <p>≈1,370 sats for the first signature · ≈2,578 for the last</p>
             </div>
             <div>
               <div class="measure">
-                <span>32 slots · fixed</span><strong>612 bytes each</strong>
+                <span>Consistent signing cost</span
+                ><strong>32 signatures</strong>
               </div>
-              <p>Larger first signature, predictable size throughout.</p>
+              <p>≈1,530 sats per signature at the same fee rate</p>
             </div>
           </div>
           <div id="slot-budget" class="wallet-history" hidden>
@@ -1058,10 +1059,10 @@
       const get = (id) => document.getElementById(id);
       const slides = [
         {
-          headline: "Our first SHRINCS signature is 548 bytes.",
+          headline: "What would a quantum-resistant Bitcoin spend cost?",
           story: [
-            "SHRINCS proposes quantum-resistant signatures for Bitcoin. Its everyday signing method is called stateful signing.",
-            "Our demo key’s first signature is 548 bytes. A standard hash-based alternative uses 7,856 bytes for every signature. Those extra bytes take up block space.",
+            "SHRINCS proposes a way to keep fees down. Its first stateful signature on our demo key uses just 548 bytes.",
+            "At 10 sat/vB, that signature adds about 1,370 sats to the fee. The 7,856-byte alternative adds 19,640 sats. That’s about 18,270 sats saved on one signature.",
           ],
           title: "How much goes on chain?",
           rows: [
@@ -1070,18 +1071,19 @@
             ["SLH-DSA-128s", "7,856 bytes", 7856],
           ],
           caption:
-            "One square = 16 signature bytes. A typical SegWit v0 ECDSA signature uses about 71–72 bytes including its sighash byte.",
+            "One square = 16 bytes. Estimated signature cost at 10 sat/vB. A typical SegWit v0 signature uses about 71–72 bytes.",
         },
         {
-          headline: "You choose the tradeoff at setup.",
+          headline: "When do you want to save on fees?",
           story: [
-            "More slots give you more stateful signatures. Passport does more work up front to prepare them.",
-            "Choose growing sizes for smaller early spends, or a fixed size for predictable signature size.",
-            "For this walkthrough, we’ll choose 16 slots. That choice stays with this key.",
+            "Quick setup gives you 16 everyday signatures. If you expect to sign more often, both 32-signature options give you twice as many.",
+            "With 32 signatures, “Lower fees up front” is cheaper for the first four. The fifth is a tie. From the sixth on, “Consistent signing cost” is cheaper.",
+            "We’ll choose Quick setup on Passport.",
           ],
           title: "Three profiles on Passport",
           diagram: "profiles",
-          caption: "Every profile has the same 5,777-byte stateless fallback.",
+          caption:
+            "Example fee rate: 10 sat/vB. Estimates cover the signature’s share of the network fee.",
         },
         {
           headline: "But the wallet has to keep count.",
@@ -1109,7 +1111,7 @@
           headline: "The same key can still sign.",
           story: [
             "All 16 slots used? Signing record lost? Passport can switch to stateless signing.",
-            "The larger signature takes 5,777 bytes. Passport can sign without a counter, and the same public key verifies it.",
+            "The same public key verifies it. At 10 sat/vB, the recovery signature adds about 14,443 sats to the fee. The first everyday signature saves about 13,073 sats by comparison.",
             "We’re excited to demo both paths on Passport Prime hardware for the first time.",
           ],
           title: "One public key, two ways to sign",
@@ -1119,7 +1121,7 @@
             ["SHRINCS · stateless fallback", "5,777 bytes", 5777],
           ],
           caption:
-            "One square = 16 signature bytes. The live demo signs a sample payment digest.",
+            "One square = 16 bytes. Estimated signature cost at 10 sat/vB.",
         },
       ];
       for (const grid of get("slot-budget").querySelectorAll(".slots")) {
@@ -1153,6 +1155,9 @@
           history.append(tile);
         }
       }
+      function exampleFee(bytes) {
+        return Math.round((bytes * 10) / 4).toLocaleString("en-US");
+      }
       function drawComparison(slide) {
         get("visual-title").textContent = slide.title;
         get("caption").textContent = slide.caption;
@@ -1169,7 +1174,7 @@
           const name = document.createElement("span"),
             amount = document.createElement("strong");
           name.textContent = label;
-          amount.textContent = value;
+          amount.textContent = value + " · ≈" + exampleFee(bytes) + " sats";
           measure.append(name, amount);
           row.append(measure);
           const grid = document.createElement("div");
@@ -1462,6 +1467,10 @@
           get("details").hidden = false;
           for (const [label, value] of [
             ["File", file.name],
+            [
+              "Signature fee at 10 sat/vB",
+              "≈" + exampleFee(data.bytes) + " sats",
+            ],
             ["Public key", data.key],
             ["Signed digest", data.message],
             ["Context", data.context],

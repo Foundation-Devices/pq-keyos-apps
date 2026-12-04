@@ -32,7 +32,10 @@ export global AppState {
     // Transaction review
     in-out property <int> selected-preset: 0;
     in-out property <string> tx-header-label: "Send Bitcoin";
-    in-out property <string> tx-fee-label: "Fee: 210 sats";
+    in-out property <string> tx-fee-label;
+    in-out property <string> tx-signature-fee;
+    in-out property <string> verified-fee;
+    in-out property <string> setup-fee-example;
     in-out property <string> tx-amount-btc: "0.25 BTC";
     in-out property <string> tx-amount-usd: "$24,500";
     in-out property <string> tx-dest-label: "Recipient Address";

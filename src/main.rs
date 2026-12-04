@@ -31,7 +31,6 @@ app_ui2!("SHRINCS Signer");
 #[derive(Clone, Copy)]
 struct TxPreset {
     header: &'static str,
-    fee: &'static str,
     amount_btc: &'static str,
     amount_usd: &'static str,
     dest_label: &'static str,
@@ -40,10 +39,11 @@ struct TxPreset {
     ctx: &'static str,
 }
 
+const EXAMPLE_FEE_RATE: usize = 10; // satoshis per virtual byte
+
 const PRESETS: [TxPreset; 2] = [
     TxPreset {
         header: "Send Bitcoin",
-        fee: "Fee: 210 sats",
         amount_btc: "0.25 BTC",
         amount_usd: "$24,500",
         dest_label: "Recipient Address",
@@ -52,7 +52,6 @@ const PRESETS: [TxPreset; 2] = [
     },
     TxPreset {
         header: "Vault transfer",
-        fee: "Fee: 340 sats",
         amount_btc: "2.50 BTC",
         amount_usd: "$245,000",
         dest_label: "Vault Destination Address",
@@ -129,7 +128,7 @@ impl ControllerState {
         let preset = PRESETS[self.selected_preset];
         let material = format!(
             "{}:{}:{}:{}:{}",
-            preset.header, preset.amount_btc, preset.fee, preset.full_address, self.nonce
+            preset.header, preset.amount_btc, EXAMPLE_FEE_RATE, preset.full_address, self.nonce
         );
         sha256(material.as_bytes())
     }
@@ -154,24 +153,24 @@ fn format_duration_us(us: u128) -> String {
     }
 }
 
-fn format_bytes_short(n: usize) -> String {
-    if n >= 1000 {
-        let thousands = n / 1000;
-        let rem = n % 1000;
-        format!("{thousands},{rem:03} B")
-    } else {
-        format!("{n} B")
+fn grouped(n: usize) -> String {
+    if n < 1000 {
+        return n.to_string();
     }
+    format!("{},{:03}", n / 1000, n % 1000)
 }
 
+fn format_bytes_short(n: usize) -> String {
+    format!("{} B", grouped(n))
+}
 fn format_bytes_long(n: usize) -> String {
-    if n >= 1000 {
-        let thousands = n / 1000;
-        let rem = n % 1000;
-        format!("{thousands},{rem:03} bytes")
-    } else {
-        format!("{n} bytes")
-    }
+    format!("{} bytes", grouped(n))
+}
+
+fn signature_fee(bytes: usize) -> String {
+    // One witness byte weighs one weight unit; four weight units make one vbyte.
+    let sats = (bytes * EXAMPLE_FEE_RATE + 2) / 4;
+    format!("≈{} sats", grouped(sats))
 }
 
 fn render_qr_dark_on_white(payload: &str) -> slint::Image {
@@ -186,11 +185,23 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
     let state = ui.global::<AppState>();
 
     state.set_tree_profile(ctrl.selected_profile.to_index());
+    let tree = ctrl.selected_profile.structure();
+    let first_fee = signature_fee(shrincs::expected_signature_size(tree, Some(0)));
+    let last_fee = signature_fee(shrincs::expected_signature_size(
+        tree,
+        Some(tree.stateful_budget() - 1),
+    ));
+    let fee_example = if first_fee == last_fee {
+        format!("{first_fee} each time")
+    } else {
+        format!("{first_fee} first · {last_fee} last")
+    };
+    state.set_setup_fee_example(fee_example.into());
     state.set_selected_preset(ctrl.selected_preset as i32);
 
     let preset = PRESETS[ctrl.selected_preset];
     state.set_tx_header_label(preset.header.into());
-    state.set_tx_fee_label(preset.fee.into());
+    state.set_tx_fee_label(format!("Example: {EXAMPLE_FEE_RATE} sat/vB").into());
     state.set_tx_amount_btc(preset.amount_btc.into());
     state.set_tx_amount_usd(preset.amount_usd.into());
     state.set_tx_dest_label(preset.dest_label.into());
@@ -202,6 +213,7 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
         let remaining = budget.saturating_sub(used);
         let is_stateless = rec.is_stateless_mode();
         let next_size = rec.next_signature_size();
+        state.set_tx_signature_fee(signature_fee(next_size).into());
 
         state.set_has_key(true);
         if let Ok(structure) = rec.structure() {
@@ -232,18 +244,18 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
             state.set_vault_subtitle("Seed recovered · Stateless SHRINCS".into());
             state.set_home_explainer_title("How it works".into());
             state.set_home_explainer_body(
-                "The counter is unavailable. Passport uses a larger signature with the same public key."
+                "Your key is back. Without its signing history, Passport uses a higher-fee signature for your next payment."
                     .into(),
             );
         } else if rec.is_state_exhausted() {
-            state.set_vault_hero("Stateful slots used".into());
+            state.set_vault_hero("All low-fee slots used".into());
             state.set_vault_subtitle("Budget used · Stateless SHRINCS".into());
             state.set_home_explainer_title("How it works".into());
             state.set_home_explainer_body(
-                "Stateful budget reached. Stateless SHRINCS keeps this key spendable.".into(),
+                "You can still spend with this key. Future signatures take more block space and cost more at the same fee rate.".into(),
             );
         } else {
-            state.set_vault_hero(format!("{remaining} signatures left").into());
+            state.set_vault_hero(format!("{remaining} low-fee signatures left").into());
             state
                 .set_vault_subtitle(format!("Budget {used} of {budget} · Stateful SHRINCS").into());
             state.set_home_explainer_title("Why this many signatures?".into());
@@ -333,6 +345,7 @@ fn sync_ui(ui: &AppWindow, ctrl: &ControllerState) {
         } else {
             format!("Stateful signature #{}", art.slot_used.unwrap_or(0) + 1).into()
         });
+        state.set_verified_fee(signature_fee(art.signature.len()).into());
         state.set_verify_this_bytes(format_bytes_short(art.signature.len()).into());
         state.set_verify_this_ratio((art.signature.len() as f32 / 7856.0).clamp(0.05, 1.0));
     } else {
