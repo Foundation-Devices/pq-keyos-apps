@@ -123,12 +123,76 @@
           #484048 var(--filled)
         );
       }
-      .recovery-row {
-        border-top: 1px solid var(--edge);
-        padding-top: 18px;
+      .wallet-history {
+        display: grid;
+        gap: clamp(20px, 3.5vh, 40px);
       }
-      .recovery-row strong {
-        color: var(--copper);
+      .wallet-history h3 {
+        font-size: clamp(16px, 1.4vw, 24px);
+        font-weight: 500;
+        margin: 0 0 12px;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: clamp(6px, 0.7vw, 12px);
+      }
+      .key-tile {
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        min-width: 0;
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        padding: clamp(8px, 1.45vh, 16px) 2px;
+        background: var(--card);
+        color: var(--muted);
+      }
+      .key-tile svg {
+        width: clamp(30px, 3vw, 52px);
+        height: auto;
+        display: block;
+      }
+      .key-tile small {
+        font-size: clamp(11px, 0.95vw, 16px);
+        font-weight: 500;
+      }
+      .key-tile strong {
+        font-size: clamp(15px, 1.45vw, 24px);
+        font-weight: 600;
+      }
+      .key-tile.next-key {
+        background: #3b2f2d;
+        border-color: var(--copper);
+        color: var(--highlight);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .keys .used-key strong {
+          animation: mark-used 180ms ease-out both;
+        }
+        .keys .used-key:nth-child(2) strong {
+          animation-delay: 140ms;
+        }
+        .keys .used-key:nth-child(3) strong {
+          animation-delay: 280ms;
+        }
+        @keyframes mark-used {
+          from {
+            opacity: 0;
+            transform: translateY(3px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      }
+      .key-tile.unknown {
+        border-style: dashed;
+        background: transparent;
+      }
+      .key-tile.unknown strong {
+        color: var(--highlight);
       }
       figcaption {
         color: var(--muted);
@@ -412,8 +476,27 @@
         .stage:has(figure:not([hidden])) {
           min-height: 235px;
         }
-        .recovery-row {
-          padding-top: 5px;
+        .wallet-history {
+          gap: 8px;
+        }
+        .wallet-history h3 {
+          font-size: 14px;
+          margin-bottom: 4px;
+        }
+        .key-tile {
+          grid-template-columns: auto auto;
+          align-items: center;
+          justify-content: center;
+          gap: 1px 4px;
+          padding: 3px 1px;
+          border-radius: 5px;
+        }
+        .key-tile svg {
+          width: 18px;
+        }
+        .key-tile strong {
+          grid-column: 1/-1;
+          font-size: 13px;
         }
         figcaption {
           font-size: 11px;
@@ -468,6 +551,33 @@
         <figure id="figure">
           <h2 class="visual-title" id="visual-title"></h2>
           <div class="comparison" id="comparison"></div>
+          <div class="wallet-history" id="wallet-history" hidden>
+            <div>
+              <h3>Original wallet · after three payments</h3>
+              <div class="keys"></div>
+            </div>
+            <div>
+              <h3>Replacement wallet · restored from seed words</h3>
+              <div class="keys"></div>
+            </div>
+          </div>
+          <template id="one-time-key">
+            <div class="key-tile">
+              <small></small>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 48 30"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linejoin="round"
+              >
+                <path d="M20 11a9 9 0 1 0 0 8h7v4h6v-4h5v-4h5v-4H20Z" />
+                <circle cx="11" cy="15" r="2" />
+              </svg>
+              <strong></strong>
+            </div>
+          </template>
           <figcaption id="caption"></figcaption>
         </figure>
         <div class="camera" id="camera" hidden>
@@ -878,16 +988,12 @@
             "One square = 16 bytes. Four squares for Taproot, 491 for SLH-DSA-128s.",
         },
         {
-          headline: "You have your seed words. Which slot did you use last?",
+          headline: "What if you lose your wallet?",
           story:
-            "A stateful signer makes smaller signatures by using each signing slot only once. Lose the device and its latest backup, and your seed can recover the key. It can’t tell you which slots you’ve already used. Guessing risks reusing a one-time key.",
-          title: "After a seed-only restore",
-          rows: [
-            ["Signing key", "Recovered"],
-            ["Last slot used", "Unknown"],
-          ],
-          caption:
-            "An old backup can also put the counter behind the last signature.",
+            "You’ve made three payments. Then you lose your wallet and its latest backup. Your seed words bring back all the keys, but they can’t tell you which ones you’ve already used. Using a one-time key twice could let someone forge a signature.",
+          title: "Each small signature needs a fresh key.",
+          diagram: "recovery",
+          caption: "Which key can the replacement wallet safely use next?",
         },
         {
           headline: "SHRINCS lets one key do both.",
@@ -903,9 +1009,34 @@
             "One square = 16 bytes. The live demo signs a sample payment digest.",
         },
       ];
+      const histories = get("wallet-history").querySelectorAll(".keys");
+      for (const [row, history] of histories.entries()) {
+        for (let index = 0; index < 4; index++) {
+          const tile =
+            get("one-time-key").content.firstElementChild.cloneNode(true);
+          tile.querySelector("small").textContent = "Key " + (index + 1);
+          const status = tile.querySelector("strong");
+          if (row === 1) {
+            tile.classList.add("unknown");
+            status.textContent = "?";
+            status.setAttribute("aria-label", "Usage unknown");
+          } else if (index === 3) {
+            tile.classList.add("next-key");
+            status.textContent = "Next";
+          } else {
+            tile.classList.add("used-key");
+            status.textContent = "✓ Used";
+          }
+          history.append(tile);
+        }
+      }
       function drawComparison(slide) {
         get("visual-title").textContent = slide.title;
         get("caption").textContent = slide.caption;
+        const recovery = slide.diagram === "recovery";
+        get("wallet-history").hidden = !recovery;
+        get("comparison").hidden = recovery;
+        if (recovery) return;
         const rows = slide.rows.map(([label, value, bytes]) => {
           const row = document.createElement("div"),
             measure = document.createElement("div");
@@ -916,25 +1047,23 @@
           amount.textContent = value;
           measure.append(name, amount);
           row.append(measure);
-          if (bytes !== undefined) {
-            const grid = document.createElement("div");
-            grid.className = "byte-grid";
-            grid.setAttribute("aria-hidden", "true");
-            const bytesPerBox = 16;
-            for (let offset = 0; offset < bytes; offset += bytesPerBox) {
-              const box = document.createElement("i");
-              const remaining = bytes - offset;
-              if (remaining < bytesPerBox) {
-                box.className = "partial";
-                box.style.setProperty(
-                  "--filled",
-                  (100 * remaining) / bytesPerBox + "%",
-                );
-              }
-              grid.append(box);
+          const grid = document.createElement("div");
+          grid.className = "byte-grid";
+          grid.setAttribute("aria-hidden", "true");
+          const bytesPerBox = 16;
+          for (let offset = 0; offset < bytes; offset += bytesPerBox) {
+            const box = document.createElement("i");
+            const remaining = bytes - offset;
+            if (remaining < bytesPerBox) {
+              box.className = "partial";
+              box.style.setProperty(
+                "--filled",
+                (100 * remaining) / bytesPerBox + "%",
+              );
             }
-            row.append(grid);
-          } else row.className = "recovery-row";
+            grid.append(box);
+          }
+          row.append(grid);
           return row;
         });
         get("comparison").replaceChildren(...rows);
