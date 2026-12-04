@@ -91,24 +91,46 @@
       }
       .comparison {
         display: grid;
-        gap: 24px;
+        gap: clamp(10px, 2.5vh, 24px);
       }
       .measure {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
         align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
-        font-size: clamp(16px, 1.45vw, 25px);
+        gap: 6px;
+        font-size: clamp(15px, 1.35vw, 23px);
       }
-      .measure strong {
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
+      .measure > :nth-child(n+2) { text-align: right; }
+      .measure strong { font-variant-numeric: tabular-nums; }
+      .measure small {
+        display: block;
+        color: var(--muted);
+        font-size: .87em;
+        font-weight: 450;
       }
+      .fee-head {
+        color: var(--highlight);
+        font-size: clamp(13px, 1.05vw, 17px);
+        border-bottom: 1px solid var(--edge);
+        padding-bottom: 6px;
+        margin-bottom: -12px;
+      }
+      #proof-fee .fee-head { margin: 8px 0; }
+      @media (max-width: 700px) {
+        .fee-head { margin-bottom: 0; }
+      }
+      .market {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .market a { color: var(--highlight); }
       .byte-grid {
         display: grid;
         grid-template-columns: repeat(32, minmax(0, 1fr));
         gap: clamp(2px, 0.2vw, 4px);
-        max-width: min(100%, 68dvh);
+        max-width: min(100%, 47dvh);
         margin-top: 10px;
       }
       .byte-grid i {
@@ -443,6 +465,10 @@
           monospace;
       }
       @media (max-height: 690px) and (min-width: 701px) {
+        .visual-title { margin-bottom: 12px; }
+        .comparison { gap: 12px; }
+        .fee-head { margin-bottom: -4px; }
+        figcaption { margin-top: 10px; }
         .content {
           padding-top: 12px;
         }
@@ -519,9 +545,16 @@
         .byte-grid i {
           border-radius: 1px;
         }
-        .stage:has(figure:not([hidden])) {
-          min-height: 235px;
+        main:has(#intro:not([hidden])) {
+          --intro-stage: max(425px, 33dvh);
         }
+        .stage:has(figure:not([hidden])) {
+          height: var(--intro-stage);
+        }
+        main:has(#intro:not([hidden])) .copy {
+          height: calc(100dvh - var(--intro-stage));
+        }
+        figure { justify-content: flex-start; overflow-y: auto; }
         .wallet-history {
           gap: 8px;
         }
@@ -643,6 +676,7 @@
             </div>
           </template>
           <figcaption id="caption"></figcaption>
+          <p class="market" id="intro-market" hidden></p>
         </figure>
         <div class="camera" id="camera" hidden>
           <video
@@ -1007,11 +1041,13 @@
             <section id="result" aria-live="polite" hidden>
               <h2 id="status"></h2>
               <p id="detail"></p>
+              <div id="proof-fee" hidden></div>
               <details id="details" hidden>
                 <summary>Proof details</summary>
                 <dl id="fields"></dl>
               </details>
             </section>
+            <p class="market" id="demo-market"></p>
           </div>
         </div>
         <div
@@ -1032,16 +1068,16 @@
           headline: "What would a quantum-resistant Bitcoin spend cost?",
           story: [
             "Taproot uses 64 bytes. One quantum-resistant alternative uses 7,856. Those extra bytes make a Bitcoin spend more expensive.",
-            "The first stateful SHRINCS signature here is 548 bytes. At 10 sat/vB, that saves about 18,270 sats on one signature.",
+            "The first stateful SHRINCS signature here uses 548 bytes. That cuts the signature’s share of the fee by about 93% compared with SLH-DSA.",
           ],
           title: "How much goes on chain?",
           rows: [
-            ["Taproot today", "64 bytes", 64],
-            ["SHRINCS · first stateful signature", "548 bytes", 548],
-            ["SLH-DSA-128s", "7,856 bytes", 7856],
+            ["Taproot today", 64],
+            ["SHRINCS · first stateful signature", 548],
+            ["SLH-DSA-128s", 7856],
           ],
           caption:
-            "One square = 16 bytes. Estimated signature cost at 10 sat/vB. A typical SegWit v0 signature uses about 71–72 bytes.",
+            "One square = 16 bytes. Fees cover the signature alone.",
         },
         {
           headline: "But the wallet has to keep count.",
@@ -1069,17 +1105,17 @@
           headline: "The same key can still sign.",
           story: [
             "Once all 32 slots are used, or if the count is lost, SHRINCS has a second way to sign. Its stateless signature needs no record of past use.",
-            "The same public key verifies it. At 10 sat/vB, the recovery signature adds about 14,443 sats to the fee. The first everyday signature saves about 13,073 sats by comparison.",
+            "The same public key verifies both signatures. The fallback uses more block space, so its share of the fee is about ten times higher than the first everyday signature.",
             "We’re excited to demo both paths on Passport Prime hardware for the first time.",
           ],
           title: "One public key, two ways to sign",
           rows: [
-            ["Taproot today", "64 bytes", 64],
-            ["SHRINCS · first stateful signature", "548 bytes", 548],
-            ["SHRINCS · stateless fallback", "5,777 bytes", 5777],
+            ["Taproot today", 64],
+            ["SHRINCS · first stateful signature", 548],
+            ["SHRINCS · stateless fallback", 5777],
           ],
           caption:
-            "One square = 16 bytes. Estimated signature cost at 10 sat/vB.",
+            "One square = 16 bytes. Fees cover the signature alone.",
         },
       ];
       for (const grid of get("slot-budget").querySelectorAll(".slots")) {
@@ -1113,8 +1149,108 @@
           history.append(tile);
         }
       }
-      function exampleFee(bytes) {
-        return Math.round((bytes * 10) / 4).toLocaleString("en-US");
+      const marketAPI = "https://mempool.space/api/v1/";
+      const exampleRate = 10;
+      const spikeRate = 1840;
+      const spikeSource = "https://assets.ctfassets.net/h62aj7eo1csj/6aeeTUuknj37LXZmFZzTRb/a69b7635cac3880ef594bdc07151eec0/GLXY_2024_Whitepaper_BTC-Mining-Mid-Year_v03.pdf#page=9";
+      let marketRate = null, bitcoinPrice = null, verifiedBytes = null;
+      const dollars = new Intl.NumberFormat("en-US", {
+        style: "currency", currency: "USD",
+      });
+      function feeHeader() {
+        const header = document.createElement("div");
+        header.className = "measure fee-head";
+        for (const label of ["Signature", marketRate ? "Now" : "Example", "2024 spike"]) {
+          const cell = document.createElement("span");
+          cell.textContent = label;
+          header.append(cell);
+        }
+        return header;
+      }
+      function feeCell(bytes, rate) {
+        const sats = Math.round(bytes * rate / 4);
+        const cell = document.createElement("strong");
+        const satLabel = sats.toLocaleString("en-US") + " sats";
+        if (bitcoinPrice) {
+          const usd = sats * bitcoinPrice.value / 1e8;
+          const secondary = document.createElement("small");
+          secondary.textContent = satLabel;
+          cell.append(usd > 0 && usd < 0.01 ? "<$0.01" : dollars.format(usd), secondary);
+        } else {
+          cell.textContent = satLabel;
+        }
+        return cell;
+      }
+      function feeRow(label, bytes) {
+        const row = document.createElement("div");
+        row.className = "measure";
+        const name = document.createElement("span");
+        const size = document.createElement("small");
+        size.textContent = bytes.toLocaleString("en-US") + " bytes";
+        name.append(label, size);
+        row.append(name, feeCell(bytes, marketRate?.value ?? exampleRate), feeCell(bytes, spikeRate));
+        return row;
+      }
+      function quoteLink(endpoint, label, time) {
+        const link = document.createElement("a");
+        link.href = marketAPI + endpoint;
+        link.textContent = label;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        link.title = "mempool.space · " + new Date(time).toLocaleString();
+        return link;
+      }
+      function showMarket() {
+        const clock = (time) => new Date(time).toLocaleTimeString([], {
+          hour: "numeric", minute: "2-digit",
+        });
+        for (const id of ["intro-market", "demo-market"]) {
+          const note = get(id);
+          note.replaceChildren(marketRate
+            ? quoteLink("fees/precise", "1-hour fee estimate · " + marketRate.value + " sat/vB", marketRate.time)
+            : "Example rate · 10 sat/vB");
+          note.append("  |  ", bitcoinPrice
+            ? quoteLink("prices", "BTC " + dollars.format(bitcoinPrice.value).replace(/\.00$/, ""), bitcoinPrice.time)
+            : "USD unavailable");
+          if (marketRate || bitcoinPrice) {
+            note.append(document.createElement("br"), "mempool.space · " +
+              [marketRate && "fees checked " + clock(marketRate.time),
+               bitcoinPrice && "price at " + clock(bitcoinPrice.time)].filter(Boolean).join(" · "));
+          }
+          const source = document.createElement("a");
+          source.href = spikeSource;
+          source.target = "_blank";
+          source.rel = "noreferrer";
+          source.textContent = "2024 halving spike · 1,840 sat/vB";
+          source.title = "Galaxy Research · average of block median rates in the hour after the April 20 halving";
+          note.append(document.createElement("br"), source);
+          if (bitcoinPrice) note.append(" · Both in today’s dollars");
+        }
+        if (step < slides.length && slides[step].rows) drawComparison(slides[step]);
+        get("proof-fee").hidden = verifiedBytes == null;
+        if (verifiedBytes != null)
+          get("proof-fee").replaceChildren(feeHeader(), feeRow("This proof", verifiedBytes));
+      }
+      async function readQuote(endpoint) {
+        const response = await fetch(marketAPI + endpoint, {
+          credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!response.ok) throw Error("Quote unavailable");
+        return response.json();
+      }
+      async function refreshMarket() {
+        const [fee, price] = await Promise.allSettled([
+          readQuote("fees/precise"), readQuote("prices"),
+        ]);
+        const now = Date.now();
+        marketRate = Number.isFinite(fee.value?.hourFee) && fee.value.hourFee > 0
+          ? { value: fee.value.hourFee, time: now } : null;
+        const priceTime = price.value?.time * 1000;
+        bitcoinPrice = Number.isFinite(price.value?.USD) && price.value.USD > 0 &&
+          priceTime <= now + 60000 && priceTime >= now - 2 * 3600000
+          ? { value: price.value.USD, time: priceTime } : null;
+        showMarket();
       }
       function drawComparison(slide) {
         get("visual-title").textContent = slide.title;
@@ -1123,17 +1259,11 @@
         get("wallet-history").hidden = !recovery;
         get("slot-budget").hidden = slide.diagram !== "budget";
         get("comparison").hidden = Boolean(slide.diagram);
+        get("intro-market").hidden = Boolean(slide.diagram);
         if (slide.diagram) return;
-        const rows = slide.rows.map(([label, value, bytes]) => {
-          const row = document.createElement("div"),
-            measure = document.createElement("div");
-          measure.className = "measure";
-          const name = document.createElement("span"),
-            amount = document.createElement("strong");
-          name.textContent = label;
-          amount.textContent = value + " · ≈" + exampleFee(bytes) + " sats";
-          measure.append(name, amount);
-          row.append(measure);
+        const rows = slide.rows.map(([label, bytes]) => {
+          const row = document.createElement("div");
+          row.append(feeRow(label, bytes));
           const grid = document.createElement("div");
           grid.className = "byte-grid";
           grid.setAttribute("aria-hidden", "true");
@@ -1153,7 +1283,7 @@
           row.append(grid);
           return row;
         });
-        get("comparison").replaceChildren(...rows);
+        get("comparison").replaceChildren(feeHeader(), ...rows);
       }
       let step = 0;
       function present(position) {
@@ -1395,6 +1525,8 @@
         get("result").hidden = false;
         get("details").hidden = true;
         get("details").open = false;
+        verifiedBytes = null;
+        get("proof-fee").hidden = true;
         fields.replaceChildren();
         status.className = "";
         status.textContent = "Checking signature…";
@@ -1421,13 +1553,11 @@
               data.bytes.toLocaleString("en-US") +
               " bytes"
             : "The signature does not match the key, digest and context in this file.";
+          verifiedBytes = data.valid ? data.bytes : null;
+          showMarket();
           get("details").hidden = false;
           for (const [label, value] of [
             ["File", file.name],
-            [
-              "Signature fee at 10 sat/vB",
-              "≈" + exampleFee(data.bytes) + " sats",
-            ],
             ["Public key", data.key],
             ["Signed digest", data.message],
             ["Context", data.context],
@@ -1446,6 +1576,9 @@
         }
       }
       present(0);
+      showMarket();
+      refreshMarket();
+      setInterval(refreshMarket, 60000);
     </script>
   </body>
 </html>

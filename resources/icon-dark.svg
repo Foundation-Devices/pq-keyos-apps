@@ -1,14 +1,40 @@
-<svg width="110" height="110" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Transparent canvas per KeyOS SDK launcher plate rules (~58% centered glyph). -->
-  <g transform="translate(22 22) scale(0.83)">
-    <path d="M128 24L210 56V122C210 176 174 216 128 232C82 216 46 176 46 122V56L128 24Z" fill="#1D1B1C" stroke="#33B1C7" stroke-width="14" stroke-linejoin="round"/>
-    <path d="M128 74L92 126M128 74L164 126M92 126L74 170M92 126L114 170M164 126L146 170M164 126L182 170" stroke="#E3E2E2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="128" cy="74" r="15" fill="#33B1C7"/>
-    <circle cx="92" cy="126" r="12" fill="#009DB9"/>
-    <circle cx="164" cy="126" r="12" fill="#009DB9"/>
-    <circle cx="74" cy="170" r="9" fill="#FFFFFF"/>
-    <circle cx="114" cy="170" r="9" fill="#FFFFFF"/>
-    <circle cx="146" cy="170" r="9" fill="#FFFFFF"/>
-    <circle cx="182" cy="170" r="9" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="110" height="110" viewBox="0 0 110 110" fill="none">
+  <defs>
+    <linearGradient id="copper" x1="34" y1="41" x2="75" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#643D31"/><stop offset=".17" stop-color="#C99370"/>
+      <stop offset=".34" stop-color="#F5C49E"/><stop offset=".48" stop-color="#DCA382"/>
+      <stop offset=".72" stop-color="#A86E51"/><stop offset="1" stop-color="#68402E"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="33" y1="42" x2="70" y2="74" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE2BF"/><stop offset=".56" stop-color="#C38E6E"/><stop offset="1" stop-color="#623C30"/>
+    </linearGradient>
+    <linearGradient id="grip" x1="36" x2="73" y1="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#232121"/><stop offset=".13" stop-color="#565352"/>
+      <stop offset=".28" stop-color="#777472"/><stop offset=".44" stop-color="#383534"/>
+      <stop offset=".76" stop-color="#282625"/><stop offset="1" stop-color="#141313"/>
+    </linearGradient>
+    <linearGradient id="collar" x1="36" y1="32" x2="75" y2="34" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#30636B"/><stop offset=".22" stop-color="#A4D9DA"/>
+      <stop offset=".45" stop-color="#579EA6"/><stop offset="1" stop-color="#224F5A"/>
+    </linearGradient>
+    <path id="nib" d="M38 37 Q55 34 72 37 L76 49 Q76.8 51.5 74.8 54.2 L55.8 84.8 Q55 86 54.2 84.8 L35.2 54.2 Q33.2 51.5 34 49Z"/>
+  </defs>
+  <g transform="rotate(36 55 53)">
+    <!-- Lower edge gives the nib thickness on the launcher's own plate. -->
+    <use xlink:href="#nib" transform="translate(1.4 2)" fill="#392B25" stroke="#6D6058" stroke-width="2.4"/>
+    <use xlink:href="#nib" fill="url(#copper)" stroke="url(#edge)" stroke-width="1.7"/>
+    <path d="M38.2 38.6 35.6 50.4 53.7 80.1 40.4 51.1Z" fill="#FFE2BE" opacity=".44"/>
+    <path d="m71.8 38.6 3 12.3-18 29.8 12-30Z" fill="#724631" opacity=".73"/>
+    <!-- Engraving and breather hole form the working face of the pen. -->
+    <path d="m44 49 6.3 6.2m15.7-6.2-6.3 6.2" stroke="#986445" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M55.7 59.8v23.3" stroke="#F5C49E" stroke-width="1.3"/>
+    <path d="M54.8 59.8v24.6" stroke="#49372F" stroke-width="1.6"/>
+    <circle cx="55" cy="58" r="3.9" fill="#EFBA96"/>
+    <circle cx="55" cy="57.4" r="3.4" fill="#362D29"/>
+    <path d="M37 20 Q37 16 41 15.6 Q55 13.8 69 15.6 Q73 16 73 20 L72.3 34 Q55 36.5 37.7 34Z" fill="url(#grip)" stroke="#6D6058" stroke-width="1.6"/>
+    <path d="M39 19 Q40 17.2 43 17 Q56 15.7 67 17" stroke="#B0AAA4" stroke-width="1.45" stroke-linecap="round"/>
+    <path d="M37.4 29.6 Q55 32 72.6 29.6 L72.4 34 Q55 36.4 37.6 34Z" fill="url(#collar)"/>
+    <path d="M37.3 34 Q55 36.4 72.7 34 L73.4 38 Q55 41 36.6 38Z" fill="url(#grip)" stroke="#6D6058" stroke-width="1"/>
+    <path d="M38.5 37.5 Q48 39 54 39" stroke="#B9AAA1" stroke-width="1.1" stroke-linecap="round"/>
   </g>
 </svg>
