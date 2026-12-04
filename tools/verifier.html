@@ -93,15 +93,6 @@
         display: grid;
         gap: 24px;
       }
-      #profiles > div {
-        padding-left: 12px;
-        border-left: 3px solid var(--copper);
-      }
-      #profiles p {
-        margin-top: 4px;
-        color: var(--muted);
-        font-size: clamp(13px, 1.15vw, 19px);
-      }
       .measure {
         display: flex;
         align-items: baseline;
@@ -609,26 +600,11 @@
     <main>
       <section class="stage" aria-label="Signature sizes and Passport camera">
         <div class="brand" id="brand">
-          Passport Prime <span>/ SHRINCS</span>
+          SHRINCS <span>/ Bitcoin signatures</span>
         </div>
         <figure id="figure">
           <h2 class="visual-title" id="visual-title"></h2>
           <div class="comparison" id="comparison"></div>
-          <div id="profiles" class="comparison" hidden>
-            <div>
-              <div class="measure">
-                <span>Everyday default</span><strong>32 signatures</strong>
-              </div>
-              <p>First signature · about 1,370 sats at 10 sat/vB</p>
-            </div>
-            <div>
-              <div class="measure"><span>Optional signing settings</span></div>
-              <p>
-                Choose a steady cost for all 32 signatures, or a smaller
-                allowance of 16. Settings apply to new keys.
-              </p>
-            </div>
-          </div>
           <div id="slot-budget" class="wallet-history" hidden>
             <div>
               <h3>3 used · 29 left · slot 4 is next</h3>
@@ -1055,8 +1031,8 @@
         {
           headline: "What would a quantum-resistant Bitcoin spend cost?",
           story: [
-            "SHRINCS proposes a way to keep fees down. Its first stateful signature on our demo key uses just 548 bytes.",
-            "At 10 sat/vB, that signature adds about 1,370 sats to the fee. The 7,856-byte alternative adds 19,640 sats. That’s about 18,270 sats saved on one signature.",
+            "Taproot uses 64 bytes. One quantum-resistant alternative uses 7,856. Those extra bytes make a Bitcoin spend more expensive.",
+            "The first stateful SHRINCS signature here is 548 bytes. At 10 sat/vB, that saves about 18,270 sats on one signature.",
           ],
           title: "How much goes on chain?",
           rows: [
@@ -1068,23 +1044,12 @@
             "One square = 16 bytes. Estimated signature cost at 10 sat/vB. A typical SegWit v0 signature uses about 71–72 bytes.",
         },
         {
-          headline: "Passport starts you with 32 lower-fee signatures.",
-          story: [
-            "Tap Create key to use the everyday default. Your first signature adds about 1,370 sats at our example fee rate.",
-            "Prefer a steady cost? In Signing settings, you can choose a key whose signatures each add about 1,530 sats at that same rate.",
-          ],
-          title: "Ready to use with one tap",
-          diagram: "profiles",
-          caption:
-            "Example fee rate: 10 sat/vB. Estimates cover the signature’s share of the network fee.",
-        },
-        {
           headline: "But the wallet has to keep count.",
           story: [
-            "The default key starts with 32 slots. Each stateful signature uses one slot, and each slot is safe to use just once.",
-            "After three signatures, Passport remembers to use slot four next. That record is the state.",
+            "Each small signature uses a one-time signing key. The signer decides how many to prepare when it creates the key. Here we’re using 32.",
+            "After three signatures, the wallet knows to use number four next. That record is the “state” in stateful signing.",
           ],
-          title: "32 stateful signatures on this demo key",
+          title: "One key with 32 signing slots",
           diagram: "budget",
           caption:
             "The slot count is fixed when the key is created. Once all 32 are used, this key needs another way to sign.",
@@ -1092,7 +1057,7 @@
         {
           headline: "What if you lose the count before you reach 32?",
           story: [
-            "Imagine losing Passport after your third signature. You have your seed words, but no backup of the signing record.",
+            "Imagine losing your wallet after your third signature. You have your seed words, but no backup of the signing record.",
             "The words recover your keys. They can’t tell you which slots you’ve used. Reusing a one-time key could let someone forge a signature.",
           ],
           title: "The first four slots after three signatures",
@@ -1103,7 +1068,7 @@
         {
           headline: "The same key can still sign.",
           story: [
-            "All 32 slots used? Signing record lost? Passport can switch to stateless signing.",
+            "Once all 32 slots are used, or if the count is lost, SHRINCS has a second way to sign. Its stateless signature needs no record of past use.",
             "The same public key verifies it. At 10 sat/vB, the recovery signature adds about 14,443 sats to the fee. The first everyday signature saves about 13,073 sats by comparison.",
             "We’re excited to demo both paths on Passport Prime hardware for the first time.",
           ],
@@ -1156,7 +1121,6 @@
         get("caption").textContent = slide.caption;
         const recovery = slide.diagram === "recovery";
         get("wallet-history").hidden = !recovery;
-        get("profiles").hidden = slide.diagram !== "profiles";
         get("slot-budget").hidden = slide.diagram !== "budget";
         get("comparison").hidden = Boolean(slide.diagram);
         if (slide.diagram) return;
