@@ -1,0 +1,22 @@
+target/
+.foundation-sdk/
+ui/ui
+manifest.toml
+
+# Generated SDK scaffolding and machine-local agent integrations
+.agents/
+.claude/
+.mcp.json
+AGENTS.md
+
+# Local QA captures, simulator data, signing identities and editor state
+screenshots/
+*.app
+*.elf
+*.pem
+*.key
+*.p12
+.env
+.env.*
+__pycache__/
+.DS_Store

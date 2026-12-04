@@ -1,0 +1,14 @@
+<svg width="110" height="110" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Transparent canvas per KeyOS SDK launcher plate rules (~58% centered glyph). -->
+  <g transform="translate(22 22) scale(0.83)">
+    <path d="M128 24L210 56V122C210 176 174 216 128 232C82 216 46 176 46 122V56L128 24Z" fill="#1D1B1C" stroke="#33B1C7" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M128 74L92 126M128 74L164 126M92 126L74 170M92 126L114 170M164 126L146 170M164 126L182 170" stroke="#E3E2E2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="128" cy="74" r="15" fill="#33B1C7"/>
+    <circle cx="92" cy="126" r="12" fill="#009DB9"/>
+    <circle cx="164" cy="126" r="12" fill="#009DB9"/>
+    <circle cx="74" cy="170" r="9" fill="#FFFFFF"/>
+    <circle cx="114" cy="170" r="9" fill="#FFFFFF"/>
+    <circle cx="146" cy="170" r="9" fill="#FFFFFF"/>
+    <circle cx="182" cy="170" r="9" fill="#FFFFFF"/>
+  </g>
+</svg>

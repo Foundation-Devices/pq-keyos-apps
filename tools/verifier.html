@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SHRINCS · Passport Prime</title>
+    <style>
+      :root {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #231f20;
+        background: #f8f7f4;
+        --ink: #231f20;
+        --muted: #5a6162;
+        --cyan: #66e0e4;
+        --gutter: clamp(22px, 3.5vw, 72px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #1590a1;
+        outline-offset: 4px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 100dvh;
+      }
+      .stage {
+        position: relative;
+        min-width: 0;
+        background: #142426;
+        color: #fafcf9;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .brand {
+        position: absolute;
+        top: var(--gutter);
+        left: var(--gutter);
+        z-index: 1;
+        font-weight: 650;
+        font-size: clamp(15px, 1.3vw, 22px);
+        letter-spacing: -0.03em;
+      }
+      .brand span {
+        color: #97b0ae;
+        font-weight: 450;
+      }
+      figure {
+        margin: 0;
+        position: absolute;
+        inset: 17% var(--gutter) 9%;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+      }
+      .figure-label {
+        font-size: clamp(16px, 1.6vw, 26px);
+        font-weight: 550;
+        color: #b8c9c8;
+      }
+      .metric {
+        font-size: clamp(62px, 8.1vw, 146px);
+        font-weight: 550;
+        letter-spacing: -0.055em;
+        line-height: 0.96;
+        margin: 16px 0 26px;
+        font-variant-numeric: tabular-nums;
+      }
+      .metric small {
+        font-size: 0.25em;
+        letter-spacing: -0.035em;
+        color: #c4d3d1;
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(32, 1fr);
+        gap: clamp(2px, 0.29vw, 5px);
+        width: 100%;
+        max-width: 720px;
+      }
+      #grid i {
+        aspect-ratio: 1;
+        border-radius: 1.5px;
+        background: #314245;
+      }
+      figcaption {
+        color: #c4d3d1;
+        font-size: 14px;
+        margin-top: 14px;
+      }
+      .copy {
+        height: 100dvh;
+        min-width: 0;
+        padding: 0 var(--gutter);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) minmax(32dvh, 220px);
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: clamp(18px, 3.4vh, 40px) 0 16px;
+        border-bottom: 1px solid #ced2cc;
+        font-size: 15px;
+      }
+      .label {
+        font-weight: 650;
+        letter-spacing: 0.025em;
+      }
+      .link {
+        font-size: 15px;
+        background: transparent;
+        color: #316969;
+        border: none;
+        padding: 8px 3px;
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      .content {
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: clamp(18px, 4.5vh, 64px) 4px 8px 0;
+        scrollbar-width: thin;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(34px, 3.9vw, 74px);
+        line-height: 1.02;
+        font-weight: 560;
+        letter-spacing: -0.045em;
+        text-wrap: balance;
+      }
+      .body {
+        color: #515a5a;
+        font-size: clamp(16px, 1.42vw, 24px);
+        line-height: 1.48;
+        max-width: 35em;
+        margin: 18px 0 0;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 24px 0 5px;
+      }
+      .primary,
+      .secondary {
+        border-radius: 9px;
+        padding: 12px 20px;
+        font-weight: 600;
+        font-size: 16px;
+        border: 1px solid transparent;
+      }
+      .primary {
+        background: #173d40;
+        color: white;
+      }
+      .secondary {
+        background: transparent;
+        color: var(--ink);
+        border-color: #bac6c3;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+      .camera {
+        position: absolute;
+        inset: 0;
+        background: #101b1d;
+      }
+      .camera video {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .camera-bar {
+        position: absolute;
+        top: 20px;
+        left: 18px;
+        right: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        z-index: 2;
+      }
+      .camera-bar select,
+      .camera-bar button {
+        max-width: 68%;
+        border: 1px solid #657677;
+        border-radius: 7px;
+        background: #19292bea;
+        color: white;
+        padding: 9px 12px;
+        font-size: 14px;
+      }
+      .camera-bar select {
+        min-width: 0;
+        text-overflow: ellipsis;
+      }
+      #cameraMessage {
+        position: absolute;
+        left: var(--gutter);
+        right: var(--gutter);
+        top: 44%;
+        text-align: center;
+        color: #d9e4e2;
+        font-size: 18px;
+        line-height: 1.5;
+      }
+      .drop {
+        margin: 18px 0 4px;
+        padding: 14px;
+        border: 1px dashed #9aaead;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .drop span {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .over {
+        outline: 3px solid #00839a;
+      }
+      #result {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-radius: 10px;
+        border: 1px solid #cad3ca;
+        background: #fff;
+      }
+      #status {
+        font-size: clamp(22px, 2vw, 34px);
+        letter-spacing: -0.045em;
+        line-height: 1.15;
+      }
+      .valid {
+        color: #12674e;
+      }
+      .error {
+        color: #a52d39;
+      }
+      #detail {
+        font-size: 15px;
+        color: var(--muted);
+        margin: 6px 0 0;
+        overflow-wrap: anywhere;
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        color: #345858;
+        font-size: 14px;
+      }
+      dl {
+        margin: 0;
+      }
+      dt {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      dd {
+        margin: 3px 0;
+        overflow-wrap: anywhere;
+        font:
+          14px/1.35 ui-monospace,
+          monospace;
+      }
+      @media (max-height: 690px) and (min-width: 701px) {
+        .content {
+          padding-top: 12px;
+        }
+        .body {
+          margin-top: 9px;
+        }
+        .actions {
+          margin-top: 14px;
+        }
+        nav {
+          padding: 10px 0;
+        }
+        .drop {
+          margin-top: 9px;
+          padding: 8px;
+        }
+        #result {
+          margin-top: 9px;
+        }
+      }
+      @media (max-width: 700px) {
+        main {
+          display: flex;
+          flex-direction: column;
+        }
+        .stage {
+          height: 33dvh;
+          min-height: 188px;
+        }
+        .brand {
+          top: 12px;
+          left: 20px;
+          font-size: 14px;
+        }
+        figure {
+          inset: 44px 20px 16px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: auto auto 1fr;
+          gap: 4px 15px;
+          align-content: center;
+        }
+        .figure-label {
+          align-self: end;
+          font-size: 14px;
+        }
+        .metric {
+          font-size: 46px;
+          margin: 0;
+        }
+        .metric small {
+          font-size: 16px;
+        }
+        #grid {
+          grid-column: 2;
+          grid-row: 1/4;
+          align-self: center;
+          gap: 2px;
+        }
+        figcaption {
+          font-size: 11px;
+          margin: 0;
+        }
+        .copy {
+          height: 67dvh;
+          grid-template-rows: auto minmax(0, 1fr) 20dvh;
+        }
+        .content {
+          padding-top: 14px;
+        }
+        .body {
+          font-size: 16px;
+          margin-top: 8px;
+        }
+        .actions {
+          margin-top: 12px;
+        }
+        nav {
+          padding: 5px 0;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .camera-bar {
+          top: 10px;
+          left: 10px;
+        }
+        .camera-bar select,
+        .camera-bar button {
+          font-size: 12px;
+        }
+        .drop {
+          margin: 8px 0;
+        }
+        .camera-bar {
+          justify-content: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="stage" aria-label="Signature sizes and Passport camera">
+        <div class="brand" id="brand">
+          Passport Prime <span>/ SHRINCS</span>
+        </div>
+        <figure id="figure">
+          <div class="figure-label" id="method"></div>
+          <div class="metric">
+            <span id="bytes"></span> <small>bytes</small>
+          </div>
+          <div aria-hidden="true" id="grid"></div>
+          <figcaption>
+            Each square represents 16 bytes of signature data.
+          </figcaption>
+        </figure>
+        <div class="camera" id="camera" hidden>
+          <video
+            id="video"
+            aria-label="Live Passport camera"
+            muted
+            autoplay
+            playsinline
+          ></video>
+          <div class="camera-bar">
+            <select id="sources" aria-label="Camera source">
+              <option value="">System camera</option></select
+            ><button id="toggle" type="button">Start camera</button>
+          </div>
+          <p id="cameraMessage" role="status">
+            Start the camera to show Passport here.
+          </p>
+        </div>
+      </section>
+      <section class="copy">
+        <nav aria-label="Presentation navigation">
+          <span class="label" id="progress"></span
+          ><button type="button" class="link" id="jump">Skip intro</button>
+        </nav>
+        <div class="content" id="content">
+          <div id="intro">
+            <h1 id="headline"></h1>
+            <p class="body" id="narrative"></p>
+            <div class="actions">
+              <button type="button" id="next" class="primary">Next</button
+              ><button type="button" class="secondary" id="back">Back</button>
+            </div>
+          </div>
+          <div id="demo" hidden>
+            <h1>Proof verifier</h1>
+            <p class="body">
+              Check a Passport signature locally with the SHRINCS reference
+              implementation.
+            </p>
+            <div id="drop" class="drop">
+              <button id="choose" class="primary" type="button">
+                Choose proof file</button
+              ><span>or drop a proof JSON here</span
+              ><input
+                id="file"
+                type="file"
+                accept=".json,application/json"
+                hidden
+              />
+            </div>
+            <section id="result" aria-live="polite" hidden>
+              <h2 id="status"></h2>
+              <p id="detail"></p>
+              <details id="details" hidden>
+                <summary>Proof details</summary>
+                <dl id="fields"></dl>
+              </details>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const slides = [
+        [
+          "SLH-DSA-128s",
+          7856,
+          "Why signature size matters",
+          "One standard hash-based signature takes 7,856 bytes. In Bitcoin, signature data uses block space. At the same fee rate, more space costs more.",
+        ],
+        [
+          "Stateful SHRINCS",
+          548,
+          "A smaller everyday signature",
+          "SHRINCS is a proposal for Bitcoin. With this demo key, the first signature is just 548 bytes. Passport keeps a counter so each signing slot is used once.",
+        ],
+        [
+          "Stateless SHRINCS",
+          5777,
+          "Same key. Larger signature.",
+          "A seed backup can recover the key without its counter. SHRINCS can still sign on the stateless path. Let’s try both on Passport.",
+        ],
+      ];
+      const cells = Array.from({ length: 491 }, () =>
+        get("grid").appendChild(document.createElement("i")),
+      );
+      let step = 0;
+      function present(position) {
+        step = Math.max(0, Math.min(slides.length, position));
+        const live = step === slides.length;
+        get("intro").hidden = get("figure").hidden = get("brand").hidden = live;
+        get("demo").hidden = get("camera").hidden = !live;
+        get("jump").textContent = live ? "Replay intro" : "Skip intro";
+        get("progress").textContent = live
+          ? "Passport Prime / SHRINCS"
+          : "Introduction  ·  " + (step + 1) + " / " + slides.length;
+        get("content").scrollTop = 0;
+        if (live) return;
+        stopCamera();
+        const [method, bytes, headline, story] = slides[step];
+        get("method").textContent = method;
+        get("bytes").textContent = bytes.toLocaleString("en-US");
+        get("headline").textContent = headline;
+        get("narrative").textContent = story;
+        get("next").textContent =
+          step === slides.length - 1 ? "Enter demo" : "Next";
+        get("back").hidden = step === 0;
+        cells.forEach((cell, i) => {
+          const fill = Math.max(0, Math.min(1, bytes / 16 - i)) * 100;
+          cell.style.background =
+            fill === 100
+              ? "var(--cyan)"
+              : fill === 0
+                ? ""
+                : "linear-gradient(to right,var(--cyan) " +
+                  fill +
+                  "%,#314245 " +
+                  fill +
+                  "%)";
+        });
+      }
+      get("next").onclick = () => present(step + 1);
+      get("back").onclick = () => present(step - 1);
+      get("jump").onclick = () =>
+        present(step === slides.length ? 0 : slides.length);
+      document.addEventListener("keydown", (e) => {
+        if (step === slides.length || e.altKey || e.ctrlKey || e.metaKey)
+          return;
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          present(step + (e.key === "ArrowRight" ? 1 : -1));
+        }
+      });
+
+      const sources = get("sources"),
+        toggle = get("toggle"),
+        video = get("video"),
+        message = get("cameraMessage");
+      let stream = null,
+        cameraRequest = 0,
+        inventoryRequest = 0;
+      function stopCamera(text = "Start the camera to show Passport here.") {
+        cameraRequest++;
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+        video.srcObject = null;
+        toggle.disabled = false;
+        toggle.textContent = "Start camera";
+        message.hidden = false;
+        message.textContent = text;
+      }
+      async function refreshSources() {
+        const version = ++inventoryRequest;
+        if (!navigator.mediaDevices?.enumerateDevices) return;
+        try {
+          const inputs = (
+            await navigator.mediaDevices.enumerateDevices()
+          ).filter((d) => d.kind === "videoinput" && d.deviceId);
+          if (version !== inventoryRequest) return;
+          const current =
+            stream?.getVideoTracks()[0]?.getSettings().deviceId ||
+            sources.value;
+          sources.replaceChildren(new Option("System camera", ""));
+          inputs.forEach((d, i) =>
+            sources.add(new Option(d.label || "Camera " + (i + 1), d.deviceId)),
+          );
+          sources.value = inputs.some((d) => d.deviceId === current)
+            ? current
+            : "";
+        } catch {
+          /* The system camera remains selectable when names are private. */
+        }
+      }
+      async function startCamera() {
+        const device = sources.value;
+        stopCamera("Waiting for camera access…");
+        const id = cameraRequest;
+        toggle.textContent = "Cancel";
+        try {
+          if (!navigator.mediaDevices?.getUserMedia)
+            throw new Error(
+              "Open this local page in Safari or Chrome to use a camera.",
+            );
+          const captured = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              ...(device ? { deviceId: { exact: device } } : {}),
+            },
+          });
+          if (id !== cameraRequest) {
+            captured.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          stream = captured;
+          const track = stream.getVideoTracks()[0];
+          track.onended = () => {
+            if (id === cameraRequest) {
+              stopCamera(
+                "Camera disconnected. Select a camera and start again.",
+              );
+              refreshSources();
+            }
+          };
+          video.srcObject = stream;
+          await video.play();
+          if (id !== cameraRequest) return;
+          toggle.textContent = "Stop camera";
+          message.hidden = true;
+          await refreshSources();
+        } catch (error) {
+          if (id !== cameraRequest) return;
+          const reasons = {
+            NotAllowedError:
+              "Camera access was denied. Allow it in the browser, then start again.",
+            NotFoundError:
+              "No camera is available. Connect your iPhone or choose another camera.",
+            OverconstrainedError:
+              "That camera is unavailable. Choose another source.",
+            NotReadableError:
+              "The camera is busy. Close the other camera preview and try again.",
+          };
+          stopCamera(reasons[error.name] || error.message);
+          refreshSources();
+        }
+      }
+      toggle.onclick = () =>
+        toggle.textContent === "Start camera" ? startCamera() : stopCamera();
+      sources.onchange = () => {
+        if (stream || toggle.textContent === "Cancel") startCamera();
+      };
+      navigator.mediaDevices?.addEventListener?.(
+        "devicechange",
+        refreshSources,
+      );
+      window.addEventListener("pagehide", () => stopCamera());
+      refreshSources();
+
+      const drop = get("drop"),
+        input = get("file");
+      get("choose").onclick = () => input.click();
+      input.onchange = () => {
+        if (input.files.length) verify(input.files[0]);
+        input.value = "";
+      };
+      drop.ondragover = (e) => {
+        e.preventDefault();
+        drop.classList.add("over");
+      };
+      drop.ondragleave = () => drop.classList.remove("over");
+      drop.ondrop = (e) => {
+        e.preventDefault();
+        drop.classList.remove("over");
+        if (e.dataTransfer.files.length) verify(e.dataTransfer.files[0]);
+      };
+      let request = 0;
+      async function verify(file) {
+        const id = ++request,
+          status = get("status"),
+          detail = get("detail"),
+          fields = get("fields");
+        get("result").hidden = false;
+        get("details").hidden = true;
+        get("details").open = false;
+        fields.replaceChildren();
+        status.className = "";
+        status.textContent = "Checking signature…";
+        detail.textContent = file.name;
+        try {
+          if (file.size > 65536 || !file.size)
+            throw Error("Choose a Passport proof file under 64 KiB.");
+          const response = await fetch("/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: file,
+          });
+          const data = await response.json();
+          if (id !== request) return;
+          if (!response.ok)
+            throw Error(data.error || "Could not read this file.");
+          status.textContent = data.valid
+            ? "Signature verified"
+            : "Invalid signature";
+          status.className = data.valid ? "valid" : "error";
+          detail.textContent = data.valid
+            ? (data.path === "stateful" ? "Stateful" : "Stateless") +
+              " SHRINCS · " +
+              data.bytes.toLocaleString("en-US") +
+              " bytes"
+            : "The signature does not match the key, digest and context in this file.";
+          get("details").hidden = false;
+          for (const [label, value] of [
+            ["File", file.name],
+            ["Public key", data.key],
+            ["Signed digest", data.message],
+            ["Context", data.context],
+          ]) {
+            const term = document.createElement("dt"),
+              item = document.createElement("dd");
+            term.textContent = label;
+            item.textContent = value;
+            fields.append(term, item);
+          }
+        } catch (error) {
+          if (id !== request) return;
+          status.textContent = "Could not verify proof";
+          status.className = "error";
+          detail.textContent = error.message;
+        }
+      }
+      present(0);
+    </script>
+  </body>
+</html>
