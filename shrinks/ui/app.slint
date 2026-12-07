@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MIT
+import { Theme, UISize, ControlSize, Images, ButtonVariant, ButtonState } from "@ui/theme.slint";
+import { Button } from "@ui/button.slint";
+import { IconButton, IconButtonVariant } from "@ui/icon_button.slint";
+import { RecoveryWord } from "recovery-word.slint";
+import { Input } from "@ui/input.slint";
+import { SlideToConfirm } from "@ui/slide_to_confirm.slint";
+import { ProgressBar, ProgressBarTone } from "@ui/progress_bar.slint";
+import { LayoutMetrics } from "metrics.slint";
+import { ScrollView } from "std-widgets.slint";
+export { Theme, Images, ControlSize, ButtonVariant, ButtonState }
+export struct Row { title: string, detail: string, action: string }
+component Caption inherits Text {
+    color: #c4bdbb; font-family: Theme.font-primary; font-size: 19px;
+    wrap: word-wrap; vertical-alignment: center;
+}
+component Action inherits Button {
+    full-width: true; foreground: white; background: self.variant == ButtonVariant.secondary ? #555254 : #30aec3; border-radius: LayoutMetrics.control-radius; height: 60px; font-size: 21px; size: ControlSize.md;
+}
+export component AppWindow inherits Window {
+    title: "Shrinks";
+    preferred-width: UISize.screen-width; preferred-height: UISize.screen-height;
+    background: #151314;
+    in property <string> page-title;
+    in property <string> head;
+    in property <string> note;
+    in property <string> footer;
+    in property <string> primary;
+    in property <string> secondary;
+    in property <string> form;
+    in property <string> slider;
+    in property <bool> back;
+    in property <[Row]> rows;
+    in property <image> qr;
+    in property <bool> show-qr;
+    in-out property <string> address;
+    in-out property <string> amount;
+    in property <[string]> seed-fields;
+    in property <[string]> shown-words;
+    in property <bool> phrase-valid;
+    in property <bool> phrase-complete;
+    private property <int> focus-word: -1;
+    pure callback valid-word(string) -> bool;
+    callback edit-word(int,string);
+    callback expand-words();
+    changed form => { root.focus-word = -1; }
+    in property <bool> working;
+    in property <string> busy;
+    in property <string> progress-note;
+    in property <string> error;
+    callback act(string);
+    changed page-title => { contents.viewport-y = 0px; }
+    Image { width: 100%; height: 100%; source: @image-url("weave.png"); image-fit: fill; }
+    VerticalLayout {
+        padding-left: root.shown-words.length > 0 || root.form == "restore" ? 16px : 24px;
+        padding-right: self.padding-left; padding-top: UISize.control-center-status-bar-height + 4px;
+        padding-bottom: 24px; spacing: 12px;
+        Rectangle {
+            height: 56px;
+            Text { width: 100%; height: 100%; text: root.page-title; color: #fffbf8; font-family: Theme.font-primary;
+                font-weight: 600; font-size: 25px; vertical-alignment: center; horizontal-alignment: center; }
+            if root.back: IconButton {
+                x: 0px; y: 4px; width: 48px; height: 48px; control-size: 48px; icon-size: 24px;
+                icon: @image-url("../.foundation-sdk/current/resources/icons/chevron-left.svg"); label: "Back";
+                variant: IconButtonVariant.ghost; icon-color: white; clicked => { root.act("back"); }
+            }
+        }
+        contents := ScrollView {
+            mouse-drag-pan-enabled: true;
+            horizontal-scrollbar-policy: always-off;
+            VerticalLayout {
+                alignment: start; spacing: LayoutMetrics.section-gap;
+                if root.form != "restore": Rectangle {
+                    vertical-stretch: 0; background: #171416; border-width: 1px; border-color: #534e4e; border-radius: LayoutMetrics.card-radius;
+                    VerticalLayout {
+                        alignment: start; padding: LayoutMetrics.card-inset; spacing: LayoutMetrics.text-gap;
+                        if root.head == "Your Shrinks account": Image { height: 96px; source: @image-url("../resources/icon.svg"); image-fit: contain; }
+                        if root.primary == "Send": Caption { text: "Available balance"; }
+                        Text { text: root.head; color: #faf9f8; font-family: Theme.font-primary;
+                            font-weight: 650; font-size: 31px; wrap: word-wrap; }
+                        if root.note != "": Caption { text: root.note; }
+                    }
+                }
+                if root.show-qr: Rectangle {
+                    height: 202px;
+                    Rectangle { width: 200px; height: 200px; x: (parent.width - self.width)/2; background: white;
+                        Image { x: 12px; y: 12px; width: 176px; height: 176px;
+                            source: root.qr; image-fit: contain; image-rendering: pixelated; }
+                    }
+                }
+                if root.form == "send": VerticalLayout {
+                    spacing: LayoutMetrics.section-gap;
+                    Input { border-radius: LayoutMetrics.control-radius; field-spacing: LayoutMetrics.text-gap; label-font-size: 18px; label: "Recipient"; value <=> root.address; font-size: 20px; submitted(value) => { self.clear-focus(); } }
+                    Input { border-radius: LayoutMetrics.control-radius; field-spacing: LayoutMetrics.text-gap; label-font-size: 18px; label: "Amount (sats)"; value <=> root.amount; input-type: number; font-size: 22px; submitted(value) => { self.clear-focus(); } }
+                }
+                if root.shown-words.length > 0: VerticalLayout {
+                    spacing: 12px;
+                    for r in 6: HorizontalLayout {
+                        height: 56px; spacing: 16px;
+                        for c in 2: Rectangle {
+                            width: 216px;
+                            height: 56px; border-radius: 28px; background: #302d2e;
+                            HorizontalLayout {
+                                padding-left: 16px; padding-right: 12px; spacing: 4px;
+                                Text { width: 32px; text: (r + c * 6 + 1) + ".";
+                                    color: #bbb6b5; vertical-alignment: center;
+                                    font-family: Theme.font-primary; font-size: 20px; }
+                                Text { text: root.shown-words[r + c * 6]; color: #faf9f8;
+                                    vertical-alignment: center; overflow: elide;
+                                    font-family: Theme.font-primary; font-size: 20px; }
+                            }
+                        }
+                    }
+                }
+                if root.form == "restore": VerticalLayout {
+                    alignment: start; spacing: 16px;
+                    for word[index] in root.seed-fields: RecoveryWord {
+                        number: index + 1; value: word; last: self.number == root.seed-fields.length;
+                        valid: root.valid-word(self.value); focus-request: root.focus-word;
+                        edit(text) => { root.edit-word(index,text); }
+                        focused => { root.focus-word = index + 1; }
+                        next => { root.focus-word = index + 2; }
+                    }
+                    if root.seed-fields.length == 12: Action {
+                        text: "Expand to 24 words"; variant: ButtonVariant.secondary;
+                        clicked => { root.expand-words(); }
+                    }
+                    if root.phrase-complete && !root.phrase-valid: Caption { text: "Check your words and their order."; }
+                }
+                for item in root.rows: Rectangle {
+                    vertical-stretch: 0; background: #171416; border-radius: LayoutMetrics.card-radius; border-width: 1px; border-color: #3e393a;
+                    VerticalLayout {
+                        alignment: start; padding: LayoutMetrics.card-inset; spacing: LayoutMetrics.text-gap;
+                        HorizontalLayout {
+                            Text { text: item.title; color: #fbfafa; font-family: Theme.font-primary;
+                                font-size: 22px; font-weight: 600; wrap: word-wrap; }
+                            if item.action != "": Caption { width: 22px; text: "›"; color: #69d4dc; }
+                        }
+                        if item.detail != "": Caption { text: item.detail; }
+                    }
+                    if item.action != "": TouchArea { clicked => { root.act(item.action); } }
+                }
+                if root.footer != "": Caption { text: root.footer; }
+            }
+        }
+        if root.primary == "Send": HorizontalLayout {
+            height: 60px; spacing: 12px;
+            Action { text: root.secondary; variant: ButtonVariant.secondary; clicked => { root.act("secondary"); } }
+            Action { text: root.primary; clicked => { root.act("primary"); } }
+        }
+        if root.secondary != "" && root.primary != "Send": Action { text: root.secondary; variant: ButtonVariant.secondary; clicked => { root.act("secondary"); } }
+        if root.primary != "" && root.primary != "Send": Action { disabled: root.form == "restore" && !root.phrase-valid; text: root.primary; clicked => { root.act("primary"); } }
+        if root.slider != "": SlideToConfirm {
+            height: 72px; border-radius: LayoutMetrics.control-radius; thumb-color: #30aec3; thumb-label-color: white; label-color: #eee9e8; track-color: #322f31; label: "Sign"; hint: root.slider; confirmed-label: "Signing…";
+            size: ControlSize.md; activated => { root.act("sign"); }
+        }
+    }
+    if root.busy != "" || root.error != "": Rectangle {
+        background: #09080ad9;
+        TouchArea {}
+        Rectangle {
+            x: 22px; width: parent.width - 44px; y: (parent.height - self.height)/2;
+            height: inner.preferred-height; border-radius: LayoutMetrics.card-radius; background: #292628; border-width: 1px; border-color: #585053;
+            inner := VerticalLayout {
+                padding: LayoutMetrics.card-inset; spacing: LayoutMetrics.section-gap;
+                Text { text: root.error != "" ? "Needs attention" : root.busy; color: white;
+                    font-family: Theme.font-primary; font-weight: 650; font-size: 25px; wrap: word-wrap; }
+                Caption { text: root.error != "" ? root.error : root.progress-note; }
+                if root.error == "": ProgressBar { size: ControlSize.md; indeterminate: true; show-value-label: false; tone: ProgressBarTone.primary; }
+                if root.error != "": Action { text: "Close"; clicked => { root.act("dismiss"); } }
+            }
+        }
+    }
+}

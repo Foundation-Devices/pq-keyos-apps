@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passport Demo Studio</title><style>
+:root{color-scheme:dark;font:16px/1.45 "Helvetica Neue",system-ui,sans-serif;--bg:#1f1f26;--panel:#2a292f;--edge:#46434b;--muted:#c5c0c9;--ink:#f5f1ef;--copper:#fccbb5;--good:#a4dfba;--accent:#79d7df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}button,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button{border:1px solid var(--edge);border-radius:8px;background:#333038;padding:8px 13px}button:hover:not(:disabled){border-color:#b5a4a7}button:disabled{opacity:.55;cursor:default}header{height:68px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge);gap:20px}header strong{font-size:20px;letter-spacing:-.045em}header strong span{color:var(--copper);font-weight:400;margin-left:8px}.headstatus{font:12px ui-monospace,monospace;color:var(--muted);display:flex;align-items:center;gap:9px}.dot{width:7px;height:7px;border-radius:50%;background:#827c84}.on{background:var(--good)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100dvh - 68px)}.camera{position:sticky;top:0;background:radial-gradient(ellipse at 36% 36%,#292931,#131317 76%);height:calc(100dvh - 68px);overflow:hidden;border-right:1px solid var(--edge)}video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.camera-bar{position:absolute;top:18px;left:18px;right:18px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}.camera-bar button,.camera-bar select{background:#27252bec;border-radius:7px;border:1px solid #625b66;padding:8px 11px;font-size:13px;max-width:100%}#toggle{color:var(--copper)}#cameraMessage{position:absolute;top:46%;left:12%;right:12%;margin:0;text-align:center;color:var(--muted);font-size:16px}.right{padding:clamp(18px,3vw,48px);padding-bottom:clamp(90px,21vh,220px);min-width:0}.tabs{display:flex;gap:4px;padding:4px;background:#17161b;border:1px solid var(--edge);width:fit-content;border-radius:12px;margin-bottom:clamp(18px,3vh,32px)}.tabs button img{width:32px;height:32px;vertical-align:middle;margin:-5px 6px -5px -7px}.tabs button{font-size:14px;border:0;background:transparent;color:var(--muted);padding:8px 15px}.tabs button[aria-pressed=true]{background:#413a3e;color:var(--ink);box-shadow:0 1px 3px #0005}h1{font-size:clamp(28px,3vw,48px);line-height:1.06;letter-spacing:-.055em;margin:5px 0 12px;font-weight:570}.eyebrow{font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--copper)}.lede{color:var(--muted);margin:0 0 22px;max-width:52ch}.card{border:1px solid var(--edge);background:var(--panel);padding:18px 20px;border-radius:14px;margin-top:12px}.card h2{font-size:17px;font-weight:570;letter-spacing:-.02em;margin:0 0 10px}.kv{display:flex;align-items:baseline;justify-content:space-between;gap:18px;border-top:1px solid var(--edge);padding:8px 0;font-size:14px}.kv:last-child{padding-bottom:0}.kv span:first-child{color:var(--muted)}.kv b{font-variant-numeric:tabular-nums;font-weight:500;text-align:right}.money{font-size:clamp(28px,4vw,56px);line-height:1.1;letter-spacing:-.055em;font-variant-numeric:tabular-nums}.money small{font-size:.4em;color:var(--muted);letter-spacing:-.02em}.receipt{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-bottom:9px}.valid{color:var(--good)}.invalid{color:#ffaaa0}details{font-size:13px;margin-top:12px;color:var(--muted)}code{display:block;overflow-wrap:anywhere;color:var(--ink);font-size:12px;margin-top:7px}summary{color:var(--copper)}.foot{font:12px ui-monospace,monospace;color:var(--muted);margin-top:16px}.samples{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}.samples button{font-size:13px}.samples .pick{background:var(--copper);color:#30211b}.over{outline:2px dashed var(--copper)}a{color:var(--copper)}.error{color:#ffb6ad;font-size:14px}.checks{display:grid;gap:5px;margin-top:10px;font-size:13px}.checks div{display:flex;justify-content:space-between;gap:12px}
+@media(min-width:761px){.right{height:calc(100dvh - 68px);display:flex;flex-direction:column;padding-bottom:clamp(120px,17vh,210px)}.right>section{overflow-y:auto;min-height:0;scrollbar-width:thin}.tabs{flex-shrink:0}}
+@media(max-width:760px){header{height:55px;padding:0 14px}.headstatus{font-size:10px}main{display:block}.camera{position:relative;height:39dvh;border:0;border-bottom:1px solid var(--edge)}.right{padding:19px 16px 90px}.camera-bar{top:10px;left:10px}.tabs{margin-bottom:18px}.card{padding:15px}.lede{margin-bottom:14px}}
+</style></head><body>
+<header><strong>Passport <span>Demo Studio</span></strong><div class="headstatus"><i class="dot" id="linkDot"></i><span id="link">Connecting</span></div></header>
+<main><section class="camera" aria-label="Live Passport camera">
+<video id="video" aria-label="Live Passport camera" muted autoplay playsinline></video>
+<div class="camera-bar"><button id="toggle" disabled>Start camera</button><select id="sources" aria-label="Camera source"><option value="">Select a camera</option></select><button id="discover">Find cameras</button></div>
+<p id="cameraMessage" role="status">Choose your iPhone camera, then start the preview.</p>
+</section><section class="right"><nav class="tabs" aria-label="Demo"><button id="tabPQ" aria-pressed="true"><img src="/icons/espresso.svg" alt="">Espresso</button><button id="tabSH" aria-pressed="false"><img src="/icons/shrinks.svg" alt="">Shrinks</button></nav>
+<section id="pq"><div class="eyebrow">Bitcoin Core node · Private regtest</div><h1 id="pqTitle">Waiting for Passport</h1><p class="lede" id="pqInfo">Open Espresso on your Passport to begin.</p>
+<div class="card"><div class="receipt"><i id="pqDot" class="dot"></i><span id="pqCaption">Wallet balance</span></div><div class="money"><span id="pqAmount">—</span> <small>sats</small></div><div id="pqRows"></div>
+<details id="pqEvidence" hidden><summary>Transaction evidence</summary><code id="pqTxid"></code><div class="checks" id="pqChecks"></div></details></div><div class="foot" id="core"></div><p class="error" id="connectionError" hidden></p></section>
+<section id="sh" hidden><div class="eyebrow">SHRINCS verifier · Simulated wallet ledger</div><h1 id="shTitle">Waiting for a signature</h1><p class="lede" id="shInfo">Sign a payment in Shrinks to verify its public proof here.</p>
+<div class="card" id="proofCard"><div class="receipt"><i class="dot" id="shDot"></i><span id="shSource">Payment amount</span></div><div class="money"><span id="shAmount">—</span> <small id="shUnit">sats</small></div><div id="shRows"></div><details id="shDetails" hidden><summary>Proof details</summary><p>Public key<code id="shKey"></code></p><p>Signed digest<code id="shDigest"></code></p></details></div>
+<p class="foot" id="receiving" aria-live="polite" hidden></p><div class="samples"><button class="pick" id="choose">Open proof file</button><button id="latest" hidden>Latest Passport proof</button><button id="stateful">Stateful example</button><button id="stateless">Recovery example</button><input type="file" id="file" accept=".json,application/json" hidden></div><p class="foot">Original SHRINCS Signer exports also work. <a href="/original" target="_blank" rel="noopener">Open original walkthrough</a></p></section></section></main>
+<script src="/passport_camera.js"></script><script>
+const $=id=>document.getElementById(id);
+const camera=initPassportCamera($);camera.refreshSources().catch(()=>{});
+const fmt=n=>n==null?'—':new Intl.NumberFormat('en-US').format(n);
+function rows(id,entries){const box=$(id);box.replaceChildren();for(const [label,value] of entries){if(value==null)continue;const row=document.createElement('div');row.className='kv';const key=document.createElement('span'),v=document.createElement('b');key.textContent=label;v.textContent=value;row.append(key,v);box.append(row)}}
+function mode(sh){$('pq').hidden=sh;$('sh').hidden=!sh;$('tabSH').setAttribute('aria-pressed',sh);$('tabPQ').setAttribute('aria-pressed',!sh)}
+$('tabPQ').onclick=()=>mode(false);$('tabSH').onclick=()=>mode(true);
+const phases={idle:['Waiting for an account','Create a demo account on Passport.'],wallet:['Wallet connected','Continue on Passport to receive or send a regtest payment.'],receive:['Receive address ready','Request a deposit on Passport to fund this one-time lock.'],funding:['Funding the lock','Bitcoin Core is creating and confirming the deposit.'],funded:['Deposit available','Review a payment and slide to sign on Passport.'],review:['Review on Passport','Check the recipient, amount and change on the device.'],signing:['Signing on Passport','Passport is searching for a valid level-64 spend.'],signed:['Payment signed','Choose Submit payment on Passport to send the transaction over USB.'],transfer:['Receiving transaction','The Mac is assembling the signed transaction from the USB connection.'],validating:['Checking the payment','Bitcoin Core is checking the spend and mining a private regtest block.'],confirmed:['Payment confirmed','Your local Bitcoin Core node validated the transaction and mined it into a private regtest block using test bitcoin.']};
+const checks={consensus:'Core consensus library',model:'Espresso script model',relay:'Witness relay limits',script_hash:'Funding script hash',rebuilt:'Rebuilt witness script',arrangements:'Opening arrangements',t_lengths:'Gate lengths'};
+function duration(ms) {
+  if (ms == null) return 'Not recorded';
+  if (ms > 0 && ms < 10) return '<0.01 s';
+  return (ms/1000).toFixed(2)+' s';
+}
+function paymentRows(data, sizeLabel, size, verifier) {
+  return [
+    ['Signing time · Passport', duration(data.ms)],
+    ['Verification time · Mac', data.verify_ms == null ? '—' : data.verify_ms < 1 ? '<0.001 s' : (data.verify_ms/1000).toFixed(3)+' s'],
+    [sizeLabel, size],
+    ['Network fee', data.fee == null ? '—' : fmt(data.fee)+' sats'],
+    ['Fresh change', data.change == null ? '—' : fmt(data.change)+' sats'],
+    ['Verification', verifier]
+  ];
+}
+function pq(s){const p=s.pq, phase=p.phase, info=phases[phase]||phases.idle;
+$('pqTitle').textContent=info[0];$('pqInfo').textContent=info[1];$('pqDot').classList.toggle('on',phase==='confirmed');
+const paying=['review','signing','signed','validating','transfer','confirmed'].includes(phase);
+$('pqCaption').textContent=paying?'Payment amount':'Wallet balance';$('pqAmount').textContent=fmt(paying?p.amount:(phase==='idle'?0:p.deposit??s.balance));
+rows('pqRows',[
+  ...paymentRows(p,'Transaction size',p.vbytes==null?'—':fmt(p.vbytes)+' vB',
+    phase==='confirmed'?(p.verified===true?'7 Espresso checks passed':p.verified===false?'Check failed':'Unavailable'):'Pending'),
+  ['Profile','SegWit PQSB · Level 64'],['Search trials',p.trials!=null?fmt(p.trials):null],
+  ['Bitcoin Core confirmation',phase==='confirmed' && p.height?'Regtest block '+fmt(p.height):'Pending']]);
+
+$('pqEvidence').hidden=!p.txid;$('pqTxid').textContent=p.txid||'';const list=$('pqChecks');list.replaceChildren();
+for(const [k,v] of Object.entries(p.checks||{})){const r=document.createElement('div'),b=document.createElement('b');r.textContent=checks[k]||k;b.textContent=v===true?'Pass':v===false?'Fail':'Unavailable';b.className=v===true?'valid':'invalid';r.append(b);list.append(r)}
+$('core').textContent=s.height!=null?'Local node  /  Block '+fmt(s.height):'Connecting to local node';}
+function proof(data,source){$('latest').hidden=!latestUSB||source===latestUSB.source;$('shDetails').hidden=!data.key;$('shDot').classList.toggle('on',data.valid===true);$('shTitle').textContent=data.valid?'Signature verified':data.error?'Could not verify proof':'Invalid signature';$('shInfo').textContent=data.error||(data.valid?'The SHRINCS reference implementation verified the signature. The Shrinks wallet runs its payment ledger locally on Passport.':'The signature failed independent verification.');$('shSource').textContent=data.amount!=null?'Payment amount':'Signature size';
+$('shAmount').textContent=fmt(data.amount??data.bytes);$('shUnit').textContent=data.amount!=null?'sats':'bytes';
+rows('shRows',[
+  ...paymentRows(data,'Transaction size · demo estimate',data.estimated_vbytes==null?'—':fmt(data.estimated_vbytes)+' vB',
+      data.valid?'SHRINCS signature valid':data.error?'Unavailable':'Invalid signature'),
+  ['Payment ledger','Passport simulation'],
+  ['Signature size',data.bytes==null?null:fmt(data.bytes)+' bytes'],
+  ['Signing path',data.path==='stateful'?'Stateful':data.path==='stateless'?'Stateless recovery':null],
+  ['Signed input',data.inputs>1?data.input+' of '+data.inputs:null],['Source',source]]);
+$('shKey').textContent=data.key||'';$('shDigest').textContent=data.message||''}
+rows('shRows',paymentRows({},'Transaction size · demo estimate','—','Pending'));
+let verifying=0;async function verify(body,source){const n=++verifying;try{const r=await fetch('/verify',{method:'POST',headers:{'Content-Type':'application/json'},body});const d=await r.json();if(n===verifying)proof(d,source)}catch{if(n===verifying)proof({error:'Local verifier unavailable.'},source)}}
+async function file(f){if(!f)return;if(f.size>65536||f.size===0){proof({error:'Choose a proof JSON under 64 KiB.'},'Imported file');return}await verify(f,f.name)}
+$('choose').onclick=()=>$('file').click();$('file').onchange=()=>{file($('file').files[0]);$('file').value=''};
+for(const key of ['stateful','stateless'])$(key).onclick=async()=>{try{const r=await fetch('/examples/'+key);await verify(await r.text(),'Recorded example · '+key)}catch{proof({error:'Example unavailable.'},'Recorded example')}};
+$('proofCard').ondragover=e=>{e.preventDefault();$('proofCard').classList.add('over')};$('proofCard').ondragleave=()=>$('proofCard').classList.remove('over');$('proofCard').ondrop=e=>{e.preventDefault();$('proofCard').classList.remove('over');file(e.dataTransfer.files[0])};
+let latestUSB=null,lastProof='',lastState='';
+$('latest').onclick=()=>{if(latestUSB){verifying++;proof(latestUSB,latestUSB.source);$('latest').hidden=true}};
+async function poll(){try{const r=await fetch('/state',{cache:'no-store'});if(!r.ok)throw Error();const s=await r.json();const live=s.contact&&Date.now()/1000-s.contact<9;
+$('link').textContent=s.error?'USB link needs attention':live?'Passport · USB':'Waiting for Passport';$('linkDot').classList.toggle('on',!!live&&!s.error);
+$('connectionError').hidden=!s.error;$('connectionError').textContent=s.error?'Check the USB cable, unlock Passport, and open the demo app.':'';
+$('receiving').hidden=!s.shr_receiving;if(s.shr_receiving)$('receiving').textContent='Receiving proof over USB · '+s.shr_receiving.join(' / ');
+const state=JSON.stringify([s.pq,s.balance,s.height]);if(state!==lastState){pq(s);lastState=state}
+if(s.shr){latestUSB=s.shr;const key=s.shr.message+'|'+s.shr.at;if(key!==lastProof){lastProof=key;verifying++;proof(s.shr,s.shr.source)}}
+}catch{$('link').textContent='Companion offline';$('linkDot').classList.remove('on')}finally{setTimeout(poll,500)}}poll();
+</script></body></html>

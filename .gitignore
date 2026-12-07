@@ -1,6 +1,6 @@
 target/
 .foundation-sdk/
-ui/ui
+**/ui/ui
 manifest.toml
 
 # Generated SDK scaffolding and machine-local agent integrations
@@ -20,3 +20,7 @@ screenshots/
 .env.*
 __pycache__/
 .DS_Store
+
+.venv/
+.cookie
+*.wallet

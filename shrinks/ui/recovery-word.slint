@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MIT
+import { LayoutMetrics } from "metrics.slint";
+import { Theme } from "@ui/theme.slint";
+
+// The numbered, single-word field used by the Seed Vault import flow.
+export component RecoveryWord inherits Rectangle {
+    in property <int> number;
+    in property <int> focus-request;
+    in property <bool> last;
+    in property <bool> valid;
+    in-out property <string> value;
+    callback edit(string);
+    callback next();
+    callback focused();
+    out property <bool> active: field.has-focus;
+    changed active => { if root.active { root.focused(); } }
+    height: 56px; border-radius: LayoutMetrics.control-radius; border-width: 1px;
+    background: #292729;
+    border-color: value != "" && !valid ? #ed8380 : field.has-focus ? #36b4c7 : #454244;
+    forward-focus: field;
+    changed focus-request => {
+        if (focus-request == root.number) { field.focus(); }
+    }
+    HorizontalLayout {
+        padding-left: 16px; padding-right: 16px; spacing: 4px;
+        Text { width: 36px; text: root.number + "."; color: #aea9a8;
+            font-family: Theme.font-primary; font-size: 21px; vertical-alignment: center; }
+        field := TextInput {
+            text <=> root.value;
+            font-family: Theme.font-primary; font-size: 21px; color: #faf9f8;
+            vertical-alignment: center; single-line: true; caps-mode: none;
+            accept-button-text: root.last ? "Done" : "Next";
+            accept-button-enabled: root.valid;
+            edited => { root.edit(self.text); }
+            accepted => {
+                if root.valid {
+                    if root.last { self.clear-focus(); }
+                    else { root.next(); }
+                }
+            }
+        }
+    }
+    TouchArea { clicked => { field.focus(); } }
+}

@@ -12,7 +12,11 @@ jobs:
           persist-credentials: false
       - name: Check the Rust signer against its reference vectors
         run: |
-          rustc --edition=2021 --test -O src/shrincs.rs -o "$RUNNER_TEMP/shrincs-tests"
+          rustc --edition=2021 --test -O shrinks/src/shrincs.rs -o "$RUNNER_TEMP/shrincs-tests"
           "$RUNNER_TEMP/shrincs-tests"
       - name: Check exported proofs with the Python reference implementation
-        run: python3 -m unittest discover -s tools -p 'test_*.py'
+        run: python3 -m unittest discover -s studio/reference -p 'test_*.py'
+      - name: Check the shared studio
+        run: |
+          python3 -m pip install 'Pillow==13.0.0'
+          python3 -m unittest discover -s studio/tests -p 'test_*.py'
