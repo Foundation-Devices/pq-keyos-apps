@@ -12,25 +12,27 @@ PROFILES = {
     2561: (16381, 4, 8, 707843, [11, 11, 11], 6, 0, 985, "79f61d324ca0ae6f5e828ae8143818ef"),
 }
 MID = hashlib.sha256(SEED + bytes(48))
+BGS_MID = hashlib.sha256(bytes([0x43])*16 + bytes(48))
+BGS_ROOT = bytes.fromhex("e0ee7856619cc10e9cfc6dd3112fdcbf")
 
-def hash_at(role, level, tree, node, chain, step, data):
-    h = MID.copy()
+def hash_at(role, level, tree, node, chain, step, data, mid=MID):
+    h = mid.copy()
     h.update(struct.pack(">BBQIII", role, level, tree, node, chain, step) + data)
     return h.digest()[:16]
 
-def advance(role, layer, tree, node, chain, start, end, value):
+def advance(role, layer, tree, node, chain, start, end, value, mid=MID):
     for i in range(start, end):
-        value = hash_at(role, layer, tree, node, chain, i, value)
+        value = hash_at(role, layer, tree, node, chain, i, value, mid)
     return value
 
-def climb(role, level, tree, index, proof, value):
+def climb(role, level, tree, index, proof, value, mid=MID):
     for height, sibling in enumerate(proof):
         data = sibling + value if index & 1 else value + sibling
         index //= 2
-        value = hash_at(role, level, tree, index, height, 0, data)
+        value = hash_at(role, level, tree, index, height, 0, data, mid)
     return value
 
-def public_root(size):
+def public_root(size, mid=MID):
     """Generate the top XMSS root from the benchmark key without calling the signer."""
     _, _, _, _, hs, b, zeros, _, _ = PROFILES[size]
     count = (128 + b - 1) // b - zeros
@@ -39,15 +41,17 @@ def public_root(size):
     for leaf in range(1 << hs[-1]):
         ends = []
         for i in range(count):
-            secret = hash_at(7, level, 0, leaf, i, 0, SK)
-            ends.append(advance(8, level, 0, leaf, i, 0, (1 << b)-1, secret))
-        leaves.append(hash_at(9, level, 0, leaf, 0, 0, b"".join(ends)))
+            secret = hash_at(7, level, 0, leaf, i, 0, SK, mid)
+            ends.append(advance(8, level, 0, leaf, i, 0, (1 << b)-1, secret, mid))
+        leaves.append(hash_at(9, level, 0, leaf, 0, 0, b"".join(ends), mid))
     for height in range(hs[-1]):
-        leaves = [hash_at(11, level, 0, i//2, height, 0, leaves[i]+leaves[i+1])
+        leaves = [hash_at(11, level, 0, i//2, height, 0, leaves[i]+leaves[i+1], mid)
                   for i in range(0, len(leaves), 2)]
     return leaves[0]
 
 def verify(sig, message, expected):
+    if len(sig)==3605:
+        return verify_bgs(sig, message, expected)
     if len(sig) not in PROFILES or sig[0] != 1:
         return False
     m, c, total, tries, heights, b, zeros, target, _ = PROFILES[len(sig)]
@@ -89,33 +93,84 @@ def verify(sig, message, expected):
         pair = sibling+current if bits >> i & 1 else current+sibling
         cur = hash_at(5, i, key, route[i], 0, 0, pair)
     cur = climb(6, 0, key, route[0], path, cur)
+    return verify_ht(heights, b, zeros, target, key, cur, take, MID) == expected and pos == len(sig)
+
+def verify_ht(heights, b, zeros, target, key, cur, take, mid):
     for level, height in enumerate(heights):
         idx = key % (1 << height)
         key >>= height
-        wd = hash_at(10, level, key, idx, 0, int.from_bytes(take(4),"big"), cur)
+        wd = hash_at(10, level, key, idx, 0, int.from_bytes(take(4),"big"), cur, mid)
         bitstring = "".join(f"{n:08b}" for n in wd)
         digits = [int(bitstring[i:i+b].ljust(b, "0"),2) for i in range(0,128,b)]
         if any(digits[:zeros]) or sum(digits)!=target:
             return False
-        ends = [advance(8, level, key, idx, i, start, (1 << b)-1, take())
+        ends = [advance(8, level, key, idx, i, start, (1 << b)-1, take(), mid)
                 for i, start in enumerate(digits[zeros:])]
-        cur = hash_at(9, level, key, idx, 0, 0, b"".join(ends))
-        cur = climb(11, level, key, idx, [take() for _ in range(height)], cur)
-    return pos == len(sig) and cur == expected
+        cur = hash_at(9, level, key, idx, 0, 0, b"".join(ends), mid)
+        cur = climb(11, level, key, idx, [take() for _ in range(height)], cur, mid)
+    return cur
+
+def verify_bgs(sig, message, expected):
+    if sig[0] != 2 or len(sig) != 3605:
+        return False
+    caps = (2, 4, 4, 5, 4, 4)
+    digest = hashlib.sha256(bytes([0x91]) + sig[1:17] + message).digest()
+    prefix = bytes([0x92]) + digest + sig[17:21]
+    blocks = [hashlib.sha256(prefix + i.to_bytes(4,"big")).digest()[:16] for i in range(2)]
+    bits = "".join(f"{v:08b}" for v in b"".join(blocks))
+    if int(bits[:32],2) >= 141312:
+        return False
+    key = int(bits[32:69],2)
+    bucket = int(bits[69],2)
+    first = int(bits[70:75],2)
+    leaves = [int(bits[j:j+5],2) for j in range(75,125,5)]
+    rank = int(bits[125:227],2)
+    words = [v for v in itertools.product(*(range(c+1) for c in caps)) if sum(v)==10]
+    if rank >= len(words)**10:
+        return False
+    depths = []
+    for _ in range(10):
+        rank, idx = divmod(rank, len(words))
+        depths.append(words[idx])
+    pos = 21
+    def take(n=16):
+        nonlocal pos
+        v = sig[pos:pos+n]
+        pos += n
+        return v
+    path = [take() for _ in range(6)]
+    openings = [[take() for _ in range(6)] for _ in range(10)]
+    cur = bytes(16)
+    owners = [first] + leaves[:-1]
+    for layer in reversed(range(10)):
+        j = leaves[layer]
+        owner = bucket*32 + owners[layer]
+        e = depths[layer]
+        guards = advance(21, layer, key,owner,j,caps[5]-e[5],caps[5],openings[layer][5],BGS_MID)
+        cur = hash_at(22, layer, key,owner,j,0,guards+cur,BGS_MID)
+        idx = 32+j
+        for d in reversed(range(5)):
+            current = advance(23, layer, key,owner,idx,0,caps[d],cur,BGS_MID)
+            other = advance(23, layer, key,owner,idx^1,caps[d]-e[d],caps[d],openings[layer][d],BGS_MID)
+            children = other+current if idx%2 else current+other
+            idx //= 2
+            cur = hash_at(24, layer, key,owner,idx,0,children,BGS_MID)
+    cur = climb(25,0,key,bucket*32+first,path,cur,BGS_MID)
+    return verify_ht([10,9,9,9],4,2,225,key,cur,take,BGS_MID)==expected and pos==len(sig)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
-    for size, params in PROFILES.items():
-        pk = public_root(size)
-        assert pk.hex() == params[-1]
+    for size in [*PROFILES, 3605]:
+        pk = public_root(3429, BGS_MID) if size==3605 else public_root(size)
+        assert pk == (BGS_ROOT if size==3605 else bytes.fromhex(PROFILES[size][-1]))
         for sample in range(3):
             msg = hashlib.sha256(bytes([sample])).digest()
             sig = (args.directory / f"{size}-{sample}.bin").read_bytes()
             assert verify(sig, msg, pk)
             assert not verify(sig, bytes(32), pk)
-            for offset in (0, 18, 180, -1):
+            for offset in (0, 18, 21, 180, 1079, 1300, -1):
                 bad = bytearray(sig)
                 bad[offset] ^= 1
                 assert not verify(bytes(bad), msg, pk)

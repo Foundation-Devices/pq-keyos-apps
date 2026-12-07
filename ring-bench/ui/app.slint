@@ -25,12 +25,13 @@ export component AppWindow inherits Window {
             Choice {label:"Balanced ring · 3,429 bytes";selected:root.profile==0;pick=>{root.profile=0;root.clear-result();}}
             Choice {label:"Compact ring · 2,561 bytes";selected:root.profile==1;pick=>{root.profile=1;root.clear-result();}}
             Choice {label:"SHRINCS recovery · 5,777 bytes";selected:root.profile==2;pick=>{root.profile=2;root.clear-result();}}
+            Choice {label:"BGS-CC · 3,605 bytes";selected:root.profile==3;pick=>{root.profile=3;root.clear-result();}}
             HorizontalLayout {spacing:6px;
                 Choice {label:"1 message";selected:root.runs==1;pick=>{root.runs=1;root.clear-result();}}
                 Choice {label:"3 messages";selected:root.runs==3;pick=>{root.runs=3;root.clear-result();}}
             }
         }
-        if root.running: Text {text: root.profile==0 ? "Balanced ring" : root.profile==1 ? "Compact ring" : "SHRINCS recovery";color:#a9e5cf;font-size:24px;}
+        if root.running: Text {text: root.profile==0 ? "Balanced ring" : root.profile==1 ? "Compact ring" : root.profile==2 ? "SHRINCS recovery" : "BGS-CC";color:#a9e5cf;font-size:24px;}
         ScrollView {VerticalLayout {alignment:start;spacing:8px;
             Text {text:root.phase==""?"Sign and verify test messages on this device.":root.phase; color:#c6e3d6;font-size:22px;wrap:word-wrap;}
             if root.running: ProgressBar {indeterminate:true; show-value-label:false;size:ControlSize.md; tone:ProgressBarTone.primary;}

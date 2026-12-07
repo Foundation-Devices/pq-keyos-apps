@@ -7,7 +7,7 @@ fn main() {
     let dir = std::env::args()
         .nth(1)
         .expect("output directory for benchmark vectors");
-    for p in [ring::BALANCED, ring::COMPACT] {
+    for p in [ring::BALANCED, ring::COMPACT, ring::BGS] {
         for i in 0..3u8 {
             let msg = shrincs::sha256(&[i]);
             let now = std::time::Instant::now();
@@ -19,8 +19,8 @@ fn main() {
             assert!(!ring::verify(p, &msg, &bad, s.root));
             std::fs::write(format!("{dir}/{}-{i}.bin", p.bytes), &s.bytes).unwrap();
             println!(
-                "{} sample {} {:.3}s ring {:.3}s counter {} root {:02x?}",
-                p.bytes, i, secs, s.ring_seconds, s.counter, s.root
+                "{} sample {} {:.3}s bottom {:.3}s counter {} root {:02x?}",
+                p.bytes, i, secs, s.bottom_seconds, s.counter, s.root
             );
         }
     }

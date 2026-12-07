@@ -2,6 +2,8 @@
 // Fixed, public benchmark inputs. This module has no wallet key interface.
 use crate::shrincs::{sha256, PkSeedMidstate};
 use std::time::Instant;
+#[path = "bgs.rs"]
+mod bgs;
 
 pub type Node = [u8; 16];
 pub type Result<T> = std::result::Result<T, &'static str>;
@@ -12,6 +14,7 @@ pub type Checkpoint<'a> = dyn FnMut(&'static str) -> Result<()> + 'a;
 
 #[derive(Clone, Copy)]
 pub struct Profile {
+    bgs: bool,
     pub width: usize,
     chain: usize,
     sum: usize,
@@ -23,6 +26,7 @@ pub struct Profile {
     pub bytes: usize,
 }
 pub const BALANCED: Profile = Profile {
+    bgs: false,
     width: 1019,
     chain: 6,
     sum: 12,
@@ -33,7 +37,13 @@ pub const BALANCED: Profile = Profile {
     target: 225,
     bytes: 3429,
 };
+pub const BGS: Profile = Profile {
+    bgs: true,
+    bytes: 3605,
+    ..BALANCED
+};
 pub const COMPACT: Profile = Profile {
+    bgs: false,
     width: 16381,
     chain: 4,
     sum: 8,
@@ -375,30 +385,36 @@ fn find_counter<T>(
 pub struct Signed {
     pub bytes: Vec<u8>,
     pub root: Node,
-    pub ring_seconds: f64,
+    pub bottom_seconds: f64,
     pub counter: u32,
 }
 pub fn sign(p: Profile, msg: &[u8; 32], progress: &mut Checkpoint) -> Result<Signed> {
-    let h = PkSeedMidstate::new(&SEED);
+    let h = PkSeedMidstate::new(if p.bgs { &bgs::SEED } else { &SEED });
     let mut buf = [0; 49];
     buf[0] = 0x82;
     buf[1..17].copy_from_slice(&SECRET);
     buf[17..].copy_from_slice(msg);
     let randomizer = sha256(&buf)[..16].try_into().unwrap();
     let mut proof = Vec::with_capacity(p.bytes);
-    proof.push(1);
+    proof.push(if p.bgs { 2 } else { 1 });
     proof.extend(randomizer);
     let start = Instant::now();
-    let codes = patterns(p.chain, p.sum);
-    let (counter, r) = find_counter(
-        |n| route(p, message_hash(msg, randomizer, n), &codes),
-        "Searching message counter",
-        progress,
-    )?;
-    proof.extend(counter.to_be_bytes());
-    let mut root = ring_sign(p, &h, &r, &mut proof, progress)?;
-    let ring_seconds = start.elapsed().as_secs_f64();
-    let mut key = r.key;
+    let (counter, mut key, mut root) = if p.bgs {
+        let enc = bgs::Encoder::new(msg, randomizer);
+        let (n, r) = find_counter(|n| enc.at(n), "Searching message counter", progress)?;
+        proof.extend(n.to_be_bytes());
+        (n, r.key, bgs::sign(&h, &r, &mut proof, progress)?)
+    } else {
+        let codes = patterns(p.chain, p.sum);
+        let (n, r) = find_counter(
+            |n| route(p, message_hash(msg, randomizer, n), &codes),
+            "Searching message counter",
+            progress,
+        )?;
+        proof.extend(n.to_be_bytes());
+        (n, r.key, ring_sign(p, &h, &r, &mut proof, progress)?)
+    };
+    let bottom_seconds = start.elapsed().as_secs_f64();
     for (level, &height) in p.heights.iter().enumerate() {
         let idx = key as usize & ((1 << height) - 1);
         key >>= height;
@@ -438,35 +454,43 @@ pub fn sign(p: Profile, msg: &[u8; 32], progress: &mut Checkpoint) -> Result<Sig
     Ok(Signed {
         bytes: proof,
         root,
-        ring_seconds,
+        bottom_seconds,
         counter,
     })
 }
 pub fn verify(p: Profile, msg: &[u8; 32], sig: &[u8], expected: Node) -> bool {
-    if sig.len() != p.bytes || sig[0] != 1 {
+    if sig.len() != p.bytes || sig[0] != if p.bgs { 2 } else { 1 } {
         return false;
     }
-    let h = PkSeedMidstate::new(&SEED);
+    let h = PkSeedMidstate::new(if p.bgs { &bgs::SEED } else { &SEED });
     let rnd = sig[1..17].try_into().unwrap();
     let counter = u32::from_be_bytes(sig[17..21].try_into().unwrap());
-    let Some(r) = route(
-        p,
-        message_hash(msg, rnd, counter),
-        &patterns(p.chain, p.sum),
-    ) else {
-        return false;
-    };
-    let k = p.width.next_power_of_two().trailing_zeros() as usize;
     let mut bytes = &sig[21..];
     let take = |b: &mut &[u8]| {
         let n: Node = b[..16].try_into().unwrap();
         *b = &b[16..];
         n
     };
-    let path: Vec<_> = (0..k).map(|_| take(&mut bytes)).collect();
-    let openings: Vec<_> = (0..45).map(|_| take(&mut bytes)).collect();
-    let mut root = ring_verify(p, &h, &r, &path, &openings);
-    let mut key = r.key;
+    let (mut key, mut root) = if p.bgs {
+        let Some(r) = bgs::Encoder::new(msg, rnd).at(counter) else {
+            return false;
+        };
+        let (opening, rest) = bytes.split_at(bgs::OPENING_BYTES);
+        bytes = rest;
+        (r.key, bgs::verify(&h, &r, opening))
+    } else {
+        let Some(r) = route(
+            p,
+            message_hash(msg, rnd, counter),
+            &patterns(p.chain, p.sum),
+        ) else {
+            return false;
+        };
+        let k = p.width.next_power_of_two().trailing_zeros() as usize;
+        let path: Vec<_> = (0..k).map(|_| take(&mut bytes)).collect();
+        let openings: Vec<_> = (0..45).map(|_| take(&mut bytes)).collect();
+        (r.key, ring_verify(p, &h, &r, &path, &openings))
+    };
     let count = 128usize.div_ceil(p.word_bits) - p.zero_digits;
     let max = (1 << p.word_bits) - 1;
     for (level, &height) in p.heights.iter().enumerate() {

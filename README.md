@@ -9,7 +9,7 @@ Two research wallets for Passport Prime and a shared Mac companion for viewing a
 
 [Passport Demo Studio](studio/) shows the physical Passport camera alongside either verifier. The [PQSB signer](crates/pqsb/) runs the one-time signing operation on the device. The apps use disposable demo accounts.
 
-[Ring Bench](ring-bench/) is a separate KeyOS app for measuring the experimental layered-ring signature profiles against SHRINCS recovery on the same device.
+[Ring Bench](ring-bench/) is a separate KeyOS app for measuring BGS-CC, the experimental layered-ring signature profiles, and SHRINCS recovery on the same device.
 
 ## Build for Passport Prime
 

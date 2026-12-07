@@ -1,0 +1,65 @@
+{
+  "hardware": "Passport Prime",
+  "date": "2026-12-07",
+  "build": "Ring Bench 0.2.0, KeyOS release, SDK 1.1.0",
+  "app_hash": "57e83d63673702805ff278b0933c7b6aedaddbf138eaa7cc32bfe9de8ed36a12",
+  "upstream_revision": "a7f50dd6cb7350d2795037260483747396971be1",
+  "bgs_parameter_revision": "b84af7a921639217e6f5e3368294bca5facd735a",
+  "message_fixture": "SHA256(single byte equal to sample index)",
+  "profiles": [
+    {
+      "name": "Balanced ring",
+      "signature_bytes": 3429,
+      "samples": [
+        {
+          "sample": 0,
+          "sign_s": 16.002136,
+          "verify_s": 0.011658,
+          "bottom_s": 3.909271,
+          "extra_heap_bytes": 979291
+        },
+        {
+          "sample": 1,
+          "sign_s": 15.215881,
+          "verify_s": 0.012146,
+          "bottom_s": 3.008209,
+          "extra_heap_bytes": 78291
+        },
+        {
+          "sample": 2,
+          "sign_s": 16.212921,
+          "verify_s": 0.028442,
+          "bottom_s": 3.821899,
+          "extra_heap_bytes": 84199
+        }
+      ]
+    },
+    {
+      "name": "BGS-CC",
+      "signature_bytes": 3605,
+      "samples": [
+        {
+          "sample": 0,
+          "sign_s": 17.554932,
+          "verify_s": 0.012115,
+          "bottom_s": 3.666687,
+          "extra_heap_bytes": 75922
+        },
+        {
+          "sample": 1,
+          "sign_s": 15.944305,
+          "verify_s": 0.011688,
+          "bottom_s": 3.806152,
+          "extra_heap_bytes": 57287
+        },
+        {
+          "sample": 2,
+          "sign_s": 15.38385,
+          "verify_s": 0.012054,
+          "bottom_s": 3.248383,
+          "extra_heap_bytes": 57498
+        }
+      ]
+    }
+  ]
+}

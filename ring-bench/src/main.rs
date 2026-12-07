@@ -22,6 +22,10 @@ const COMPACT_ROOT: ring::Node = [
     0x79, 0xf6, 0x1d, 0x32, 0x4c, 0xa0, 0xae, 0x6f, 0x5e, 0x82, 0x8a, 0xe8, 0x14, 0x38, 0x18, 0xef,
 ];
 
+const BGS_ROOT: ring::Node = [
+    0xe0, 0xee, 0x78, 0x56, 0x61, 0x9c, 0xc1, 0x0e, 0x9c, 0xfc, 0x6d, 0xd3, 0x11, 0x2f, 0xdc, 0xbf,
+];
+
 enum Event {
     Phase(String),
     Done(Result<String, &'static str>),
@@ -47,10 +51,10 @@ fn run(
     tx: &mpsc::Sender<Event>,
     stop: &AtomicBool,
 ) -> Result<String, &'static str> {
-    let p = if kind == 1 {
-        ring::COMPACT
-    } else {
-        ring::BALANCED
+    let (p, expected) = match kind {
+        1 => (ring::COMPACT, COMPACT_ROOT),
+        3 => (ring::BGS, BGS_ROOT),
+        _ => (ring::BALANCED, BALANCED_ROOT),
     };
     let baseline = if kind == 2 {
         tx.send(Event::Phase("Preparing SHRINCS key".into())).ok();
@@ -106,25 +110,20 @@ fn run(
         } else {
             let s = ring::sign(p, &message, &mut phase)?;
             let sign = clock.elapsed().as_secs_f64();
-            log::info!("Ring counter attempts: {}", u64::from(s.counter) + 1);
+            log::info!("Message counter attempts: {}", u64::from(s.counter) + 1);
             phase("Verifying")?;
             let check = Instant::now();
-            let expected = if kind == 1 {
-                COMPACT_ROOT
-            } else {
-                BALANCED_ROOT
-            };
             if s.root != expected || !ring::verify(p, &message, &s.bytes, expected) {
                 return Err("Signature verification failed");
             }
             Sample {
                 sign,
                 verify: check.elapsed().as_secs_f64(),
-                ring: s.ring_seconds,
+                ring: s.bottom_seconds,
                 heap: heap::peak(base),
             }
         };
-        log::info!("Ring Bench profile={} sample={} sign_s={:.6} verify_s={:.6} ring_s={:.6} heap_bytes={}",kind,i,sample.sign,sample.verify,sample.ring,sample.heap);
+        log::info!("Ring Bench profile={} sample={} sign_s={:.6} verify_s={:.6} bottom_s={:.6} heap_bytes={}",kind,i,sample.sign,sample.verify,sample.ring,sample.heap);
         samples.push(sample);
     }
     let sign = median(samples.iter().map(|s| s.sign).collect());
@@ -133,7 +132,8 @@ fn run(
         String::new()
     } else {
         format!(
-            "\nRing portion    {:.3} s",
+            "\n{} portion    {:.3} s",
+            if kind == 3 { "BGS-CC" } else { "Ring" },
             median(samples.iter().map(|s| s.ring).collect())
         )
     };
