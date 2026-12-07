@@ -107,7 +107,7 @@ export component AppWindow inherits Window {
         }
         if root.secondary != "" && root.primary != "Send": Action { text: root.secondary; variant: ButtonVariant.secondary; clicked => { root.act("secondary"); } }
         if root.primary != "" && root.primary != "Send": Action {  text: root.primary; clicked => { root.act("primary"); } }
-        if root.slider != "": SlideToConfirm {
+        if root.slider != "" && root.busy == "": SlideToConfirm {
             height: 72px; border-radius: LayoutMetrics.control-radius; thumb-color: #30aec3; thumb-label-color: white; label-color: #eee9e8; track-color: #322f31; label: "Sign"; hint: root.slider; confirmed-label: "Signing…";
             size: ControlSize.md; activated => { root.act("sign"); }
         }
@@ -124,6 +124,7 @@ export component AppWindow inherits Window {
                     font-family: Theme.font-primary; font-weight: 650; font-size: 25px; wrap: word-wrap; }
                 Caption { text: root.error != "" ? root.error : root.progress-note; }
                 if root.error == "": ProgressBar { size: ControlSize.md; indeterminate: true; show-value-label: false; tone: ProgressBarTone.primary; }
+                if root.error == "": Action { text: "Pause signing"; variant: ButtonVariant.secondary; clicked => { root.act("pause"); } }
                 if root.error != "": Action { text: "Close"; clicked => { root.act("dismiss"); } }
             }
         }

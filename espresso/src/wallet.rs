@@ -35,10 +35,10 @@ pub struct Lock {
     pub address: String,
 }
 impl Lock {
-    pub fn new() -> Result<Self> {
+    pub fn new(profile: Profile) -> Result<Self> {
         let mut seed = [0; 32];
         getrandom::getrandom(&mut seed).map_err(|_| "Device randomness unavailable.")?;
-        let lock = Vault::from_seed(Profile::Level64, seed)?;
+        let lock = Vault::from_seed(profile, seed)?;
         let spk = hex::decode(lock.lock_scriptpubkey()).map_err(|_| "Invalid lock.")?;
         let mut data = vec![u5::try_from_u8(0).unwrap()];
         data.extend((&spk[2..]).to_base32());
@@ -62,13 +62,17 @@ pub struct Draft {
     pub recipient: String,
     pub amount: u64,
     pub change: Lock,
+    #[serde(default)]
+    pub completed: u64,
+    #[serde(default)]
+    pub elapsed_ms: u64,
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Signed {
     pub txid: String,
     pub raw: String,
     pub ms: u64,
-    pub trials: u32,
+    pub trials: u64,
     pub vbytes: usize,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -78,11 +82,13 @@ pub struct Record {
     pub change: u64,
     pub height: u32,
     pub address: String,
-    pub trials: u32,
+    pub trials: u64,
     pub ms: u64,
 }
 #[derive(Clone, Serialize, Deserialize, Default)]
 pub struct Wallet {
+    #[serde(default)]
+    pub profile: Profile,
     pub active: Option<Lock>,
     pub coin: Option<Coin>,
     pub draft: Option<Draft>,
@@ -108,7 +114,7 @@ impl Wallet {
         if script(&self.lock()?.address)? == dest {
             return Err("Choose a different recipient. Each lock is used once.".into());
         }
-        let change = Lock::new()?;
+        let change = Lock::new(self.profile)?;
         Payment::with_change(
             self.balance(),
             amount,
@@ -120,14 +126,16 @@ impl Wallet {
             recipient: recipient.into(),
             amount,
             change,
+            completed: 0,
+            elapsed_ms: 0,
         });
         Ok(())
     }
-    pub fn solve(&self, progress: impl FnMut(u32)) -> Result<Signed> {
+    pub fn solve(&self, progress: impl FnMut(u64), cancelled: impl Fn() -> bool) -> Result<Signed> {
         let c = self.coin.as_ref().ok_or("Missing deposit.")?;
         let d = self.draft.as_ref().ok_or("Review a payment first.")?;
         let seed = self.lock()?.seed.ok_or("This lock has been retired.")?;
-        let vault = Vault::from_seed(Profile::Level64, seed)?;
+        let vault = Vault::from_seed(self.profile, seed)?;
         if vault.lock_scriptpubkey() != hex::encode(script(&self.lock()?.address)?) {
             return Err("Stored lock failed its address check.".into());
         }
@@ -140,11 +148,11 @@ impl Wallet {
         )?;
         let mut txid = [0; 32];
         hex::decode_to_slice(&c.txid, &mut txid).map_err(|_| "Invalid previous transaction.")?;
-        let p = vault.sign_payment(txid, c.index, &pay, progress)?;
+        let p = vault.sign_payment_from(txid, c.index, &pay, d.completed, progress, cancelled)?;
         Ok(Signed {
             txid: p.txid,
             raw: p.transaction,
-            ms: p.solve_ms,
+            ms: d.elapsed_ms + p.solve_ms,
             trials: p.trials,
             vbytes: p.vbytes,
         })

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="110" height="110" viewBox="0 0 128 128">
-<title>Shrinks</title>
+<title>SHRINCS</title>
 <defs>
  <linearGradient id="stone" x1="0" y1="0" x2=".88" y2="1"><stop stop-color="#fff2de"/><stop offset=".36" stop-color="#f0cba8"/><stop offset=".72" stop-color="#c79370"/><stop offset="1" stop-color="#975e48"/></linearGradient>
  <linearGradient id="bronze" x2="1" y2=".8"><stop stop-color="#edc5a2"/><stop offset=".5" stop-color="#c78a66"/><stop offset="1" stop-color="#86533f"/></linearGradient>

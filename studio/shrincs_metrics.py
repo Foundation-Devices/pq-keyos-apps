@@ -1,4 +1,4 @@
-"""Public demo payment fields committed to by a Shrinks input signature."""
+"""Public demo payment fields committed to by a SHRINCS input signature."""
 import hashlib
 import json
 

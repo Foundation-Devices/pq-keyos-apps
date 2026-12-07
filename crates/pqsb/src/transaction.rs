@@ -5,8 +5,6 @@ pub const INPUT_SATS: u64 = 100_000;
 pub const PAYMENT_SATS: u64 = 98_000;
 pub const RECIPIENT: &str = "bcrt1qzyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3lgth6c";
 
-const SEQUENCE: u32 = 0x80000001;
-
 fn compact(buf: &mut Vec<u8>, n: usize) {
     if n < 253 {
         buf.push(n as u8);
@@ -96,14 +94,19 @@ impl Payment {
         })
     }
 }
-pub fn digest_prefix(outpoint: &[u8], script_code: &[u8], payment: &Payment) -> Sha256 {
+pub fn digest_prefix(
+    outpoint: &[u8],
+    script_code: &[u8],
+    payment: &Payment,
+    sequence: u32,
+) -> Sha256 {
     let mut preimage = 2i32.to_le_bytes().to_vec();
     preimage.extend(double_hash(outpoint));
-    preimage.extend(double_hash(&SEQUENCE.to_le_bytes()));
+    preimage.extend(double_hash(&sequence.to_le_bytes()));
     preimage.extend(outpoint);
     push_bytes(&mut preimage, script_code);
     preimage.extend(payment.input_sats.to_le_bytes());
-    preimage.extend(SEQUENCE.to_le_bytes());
+    preimage.extend(sequence.to_le_bytes());
     preimage.extend(double_hash(&payment.outputs));
     let mut sha = Sha256::new();
     sha.update(preimage);
@@ -120,6 +123,7 @@ pub fn digest(prefix: &Sha256, locktime: u32) -> [u8; 32] {
 pub fn serialize(
     outpoint: &[u8],
     locktime: u32,
+    sequence: u32,
     witness: &[Vec<u8>],
     payment: &Payment,
 ) -> Vec<u8> {
@@ -130,7 +134,7 @@ pub fn serialize(
     tx.push(1);
     tx.extend(outpoint);
     tx.push(0);
-    tx.extend(SEQUENCE.to_le_bytes());
+    tx.extend(sequence.to_le_bytes());
     tx.push(payment.count);
     tx.extend(&payment.outputs);
     if !witness.is_empty() {

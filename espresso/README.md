@@ -1,6 +1,6 @@
 # Espresso for Passport Prime
 
-Espresso is a recording-ready research wallet for Espresso’s SegWit level-64 PQSB construction. Passport generates the one-time keys, reviews the recipient, signs the payment and controls the change. A Mac companion funds and confirms transactions on a private Bitcoin Core **regtest** chain. It creates the blocks locally. There is no mainnet sync.
+Espresso is a recording-ready research wallet for Espresso’s SegWit level-64 and level-80 PQSB constructions. Passport generates the one-time keys, reviews the recipient, signs the payment and controls the change. A Mac companion funds and confirms transactions on a private Bitcoin Core **regtest** chain. It creates the blocks locally. There is no mainnet sync.
 
 The original copper-and-ivory demitasse icon is available as [scalable artwork](resources/icon.svg) and a [1024 px PNG](artwork/Espresso-1024.png).
 
@@ -9,7 +9,7 @@ See the [shared Mac companion setup](../studio/README.md) before recording.
 ## Record a take
 
 1. Connect and unlock Passport Prime with Developer Mode enabled. Double-click **studio/Run Demo Studio.command** on the Mac. Select **Espresso** in the browser, then open **Espresso** on Passport. Keep the companion open during the take.
-2. Tap **Create demo account**, then **Receive**. Pause on the receive address. Tap **Request demo deposit**. The Mac receives the funding request through the SDK USB bridge, funds the address, mines a block and returns the receipt.
+2. Tap **Test level 64** for the quick take, then **Receive**. Pause on the receive address. Tap **Request demo deposit**. The Mac receives the funding request through the SDK USB bridge, funds the address, mines a block and returns the receipt.
 3. Pause on **+250,000 sats** and its block height. Tap **View balance → Send**. The recipient and **75,000 sats** are prefilled and editable. Tap **Review payment**.
 4. Show the recipient, **2,220-sat fee** and **172,780 sats** going to a fresh change lock. Slide to sign. The animated bar shows trials and elapsed seconds as the device searches.
 5. Pause on **Payment signed** for the measured time and transaction size. Tap **Submit payment**. The signed transaction is transferred over USB and the browser shows the result. Core checks standard mempool policy, broadcasts locally and mines a new block.
@@ -38,7 +38,7 @@ The named installer is **target/keyos/Espresso.app** (`foundation pack --release
 
 The [studio setup](../studio/README.md) covers Python, the USB companion and the private Bitcoin Core node.
 
-The transaction is signed under Espresso’s published **64-bit classical forgery-work target during the spend window**. A demo time at this setting does not measure level 80 or establish production custody security. [Reference construction](https://github.com/EspressoSystems/PQSB/tree/944bc932151ea61bfd4774b6855a36a2b96b62bb)
+Choose **Test level 80** to use the published level-80 SegWit benchmark parameters. The device does the entire search at either level. Level 80 can take days on Passport. **Pause signing** saves the trial count and active signing time. The app also saves progress every five minutes. Resume by sliding on the reserved payment. **Demo settings → Open level 64/80** switches accounts and keeps each level’s balance, change, and reserved payment. The paused payment screen also lets you switch accounts. The level is the classical forgery-work target during the spend window. [Reference construction](https://github.com/EspressoSystems/PQSB/tree/944bc932151ea61bfd4774b6855a36a2b96b62bb)
 
 ## Rehearsal evidence
 

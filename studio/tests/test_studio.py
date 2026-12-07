@@ -41,18 +41,33 @@ class ProofTransportTest(unittest.TestCase):
         proof["message_hex"]="ff"*32
         self.assertFalse(studio.shrincs(proof,"Imported file")["valid"])
 
-    def test_shrinks_measured_time_and_untimed_archived_proof(self):
+    def test_shrincs_measured_time_and_untimed_archived_proof(self):
         proof=json.loads((SHR/"demo-proofs/stateful.json").read_bytes())
-        from studio import verify_shrinks
-        self.assertNotIn("ms", verify_shrinks(proof))
-        result=verify_shrinks(dict(proof, sign_us=123456))
+        from studio import verify_shrincs
+        self.assertNotIn("ms", verify_shrincs(proof))
+        result=verify_shrincs(dict(proof, sign_us=123456))
         self.assertEqual(result["ms"],123.456)
         self.assertGreater(result["verify_ms"],0)
         with self.assertRaises(ValueError):
-            verify_shrinks(dict(proof,payment={"input":0,"coins":[],"base_hex":"00"}))
+            verify_shrincs(dict(proof,payment={"input":0,"coins":[],"base_hex":"00"}))
 
     def test_new_payment_clears_old_confirmation(self):
         studio=Studio()
         studio.pq("confirmed",height=111,txid="old",verified=True,change=50000)
         studio.pq("review",amount=9000)
         self.assertEqual(studio.state["pq"],{"phase":"review","amount":9000})
+
+    def test_switch_between_levels_and_resume_above_32_bits(self):
+        studio = Studio()
+        exchange = Exchange(None, None, studio)
+        exchange.dispatch([["L80", "SEARCH", "4294967424", "8450"]])
+        self.assertEqual(studio.state["pq"]["trials"], 4294967424)
+        self.assertEqual(studio.state["pq"]["level"], 80)
+        exchange.dispatch([["L80", "PAUSED", "75000", "4294967424", "8450"]])
+        self.assertEqual(studio.state["pq"]["phase"], "paused")
+        exchange.dispatch([["L64", "WALLET", "0"]])
+        self.assertEqual(studio.state["pq"], {"phase": "wallet", "level": 64})
+        exchange.dispatch([["L80", "WELCOME"]])
+        self.assertIsNone(studio.state["pq"]["level"])
+        exchange.dispatch([["SIGNED", "tx", "3210", "123", "1103", "75000", "2220", "172780"]])
+        self.assertEqual(studio.state["pq"]["level"], 64)

@@ -168,12 +168,23 @@ class Exchange:
                 data = bytes.fromhex("".join(parts[i] for i in range(int(total))))
                 if hashlib.sha256(data).hexdigest() != key:
                     raise ValueError("Incomplete SHRINCS proof")
-                self.studio.shrincs(json.loads(data),("Shrinks" if sender=="bitcoin_2" else "SHRINCS Signer")+" · USB")
+                self.studio.shrincs(json.loads(data),("SHRINCS" if sender=="bitcoin_2" else "SHRINCS Signer")+" · USB")
                 self.proof_seen = key
                 self.studio.set(shr_receiving=None)
                 print("SHRINCS proof checked.",flush=True)
 
     def dispatch(self, records):
+        # The original USB format predates selectable levels and always signed at 64.
+        tag = records[-1][0]
+        level = 64
+        if tag.startswith("L"):
+            if tag not in ("L64", "L80") or any(row[0] != tag or len(row) < 2 for row in records):
+                raise ValueError("Invalid Espresso profile")
+            level = int(tag[1:])
+            records = [row[1:] for row in records]
+        def update(phase, **fields):
+            fields.setdefault("level", level)
+            self.studio.pq(phase, **fields)
         fields = records[-1]
         phase = fields[0]
         if phase == "PART":
@@ -189,53 +200,55 @@ class Exchange:
                 if tag=="PART" and k==txid and n==count and 0<=int(i)<total and re.fullmatch("[0-9a-f]{2,240}",data):
                     parts[int(i)] = data
             if set(parts) != set(range(total)):
-                self.studio.pq("transfer",received=len(parts),total=total)
+                update("transfer",received=len(parts),total=total)
                 return False
             raw = "".join(parts[i] for i in range(total))
             def submit():
-                self.studio.pq("validating")
+                update("validating")
                 receipt = self.node.submit(txid,raw)
                 height = int(receipt.rstrip("!").split("|")[-1])
                 try:
                     fact = inspect_payment(self.node,raw,height)
                 except (ValueError,OSError,RuntimeError,ImportError) as exc:
                     fact = dict(txid=txid,height=height,verified=None,verify_error=str(exc))
-                self.studio.pq("confirmed",**fact)
+                update("confirmed",**fact)
                 print(f"Payment confirmed in block {height}.",flush=True)
                 return receipt
             self.reply("S"+txid,submit)
         elif phase == "FUND":
             address=fields[1]
             def fund():
-                self.studio.pq("funding",address=address)
+                update("funding",address=address)
                 receipt = self.node.fund(address)
-                self.studio.pq("funded",deposit=250000,address=address,
+                update("funded",deposit=250000,address=address,
                                deposit_height=int(receipt.rstrip("!").split("|")[-1]))
                 return receipt
             self.reply("F"+address,fund)
         elif phase == "WELCOME":
-            self.studio.pq("idle")
+            update("idle",level=None)
         elif phase == "RECEIVE":
-            self.studio.pq("receive",address=fields[1])
+            update("receive",address=fields[1])
         elif phase == "REVIEW":
-            self.studio.pq("review",amount=int(fields[1]))
+            update("review",amount=int(fields[1]))
+        elif phase == "PAUSED":
+            update("paused",amount=int(fields[1]),trials=int(fields[2]),ms=int(fields[3]))
         elif phase == "SEARCH":
-            self.studio.pq("signing",trials=int(fields[1]),ms=int(fields[2]))
+            update("signing",trials=int(fields[1]),ms=int(fields[2]))
         elif phase == "SIGNED":
             _,txid,ms,trials,vbytes = fields[:5]
             payment = dict(zip(("amount","fee","change"),map(int,fields[5:8]))) if len(fields)==8 else {}
-            self.studio.pq("signed",txid=txid,ms=int(ms),trials=int(trials),vbytes=int(vbytes),**payment)
+            update("signed",txid=txid,ms=int(ms),trials=int(trials),vbytes=int(vbytes),**payment)
         elif phase == "CONFIRMED":
             # Reconnects fetch confirmation evidence from Core; a screen event alone cannot verify a spend.
             txid, height = fields[1], int(fields[2])
             if self.studio.state["pq"].get("height") != height or self.studio.state["pq"].get("txid") != txid:
                 raw=self.node.rpc("getrawtransaction",txid,False)
                 metrics = dict(ms=int(fields[3]),trials=int(fields[4])) if len(fields)==5 else {}
-                self.studio.pq("confirmed",**inspect_payment(self.node,raw,height),**metrics)
+                update("confirmed",**inspect_payment(self.node,raw,height),**metrics)
         elif phase == "WALLET":
             self.studio.set(balance=int(fields[1]))
-            if self.studio.state["pq"]["phase"] not in ("confirmed","funded"):
-                self.studio.pq("wallet")
+            if self.studio.state["pq"]["phase"] not in ("confirmed","funded") or self.studio.state["pq"].get("level") != level:
+                update("wallet")
         return True
 
 

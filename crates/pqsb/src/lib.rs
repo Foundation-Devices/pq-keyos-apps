@@ -11,36 +11,42 @@ use rand_chacha::{
     ChaCha20Rng,
 };
 use script::{H, N, PINS};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::time::Instant;
 use transaction::{demo_outpoint, digest, digest_prefix, script_pubkey, serialize};
 
 const NONCE_START: u32 = 500_000_000;
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Profile {
     Walkthrough,
+    #[default]
     Level64,
+    Level80,
 }
 
 impl Profile {
     fn limits(self) -> [u8; H] {
         let mut limits = [59; H];
-        if matches!(self, Self::Level64) {
-            limits[0] = 58;
-        }
+        limits[0] = match self {
+            Self::Walkthrough => 59,
+            Self::Level64 => 58,
+            Self::Level80 => 56,
+        };
         limits
     }
-    fn trial_cap(self) -> u32 {
+    fn trial_cap(self) -> u64 {
         match self {
             Self::Walkthrough => 100_000,
             Self::Level64 => 2_000_000,
+            Self::Level80 => (1u64 << 29) * 0x7fff_fffd,
         }
     }
     pub fn label(self) -> &'static str {
         match self {
             Self::Walkthrough => "Walkthrough",
             Self::Level64 => "Level 64",
+            Self::Level80 => "Level 80",
         }
     }
 }
@@ -113,7 +119,7 @@ pub struct Proof {
     pub prevout_sats: u64,
     pub transaction: String,
     pub txid: String,
-    pub trials: u32,
+    pub trials: u64,
     pub solve_ms: u64,
     pub vbytes: usize,
 }
@@ -188,10 +194,10 @@ impl Vault {
 
     pub fn sign_sample_with_progress(
         self,
-        progress: impl FnMut(u32),
+        progress: impl FnMut(u64),
     ) -> Result<Proof, &'static str> {
         let outpoint = demo_outpoint(&self.script);
-        self.sign(&outpoint, &Payment::sample(), progress)
+        self.sign(&outpoint, &Payment::sample(), 0, progress, || false)
     }
 
     #[cfg(feature = "regtest")]
@@ -199,26 +205,39 @@ impl Vault {
         txid.reverse();
         let mut outpoint = txid.to_vec();
         outpoint.extend(vout.to_le_bytes());
-        self.sign(&outpoint, &Payment::sample(), |_| {})
+        self.sign(&outpoint, &Payment::sample(), 0, |_| {}, || false)
     }
 
     pub fn sign_payment(
         self,
+        txid: [u8; 32],
+        index: u32,
+        payment: &Payment,
+        progress: impl FnMut(u64),
+    ) -> Result<Proof, &'static str> {
+        self.sign_payment_from(txid, index, payment, 0, progress, || false)
+    }
+    pub fn sign_payment_from(
+        self,
         mut txid: [u8; 32],
         index: u32,
         payment: &Payment,
-        progress: impl FnMut(u32),
+        completed: u64,
+        progress: impl FnMut(u64),
+        cancelled: impl Fn() -> bool,
     ) -> Result<Proof, &'static str> {
         txid.reverse();
         let mut outpoint = txid.to_vec();
         outpoint.extend(index.to_le_bytes());
-        self.sign(&outpoint, payment, progress)
+        self.sign(&outpoint, payment, completed, progress, cancelled)
     }
     fn sign(
         self,
         outpoint: &[u8],
         payment: &Payment,
-        mut progress: impl FnMut(u32),
+        completed: u64,
+        mut progress: impl FnMut(u64),
+        cancelled: impl Fn() -> bool,
     ) -> Result<Proof, &'static str> {
         let start = Instant::now();
         let q = &self.order;
@@ -232,11 +251,12 @@ impl Vault {
                 (BigUint::from(1u8) << (bits - 1)) - 1u8,
             )
         });
-        let prefixes: Vec<_> = self
-            .starts
-            .iter()
-            .map(|at| digest_prefix(outpoint, &self.script[*at..], payment))
-            .collect();
+        let make_prefixes = |sequence| {
+            self.starts
+                .iter()
+                .map(|at| digest_prefix(outpoint, &self.script[*at..], payment, sequence))
+                .collect::<Vec<_>>()
+        };
         let pool: Vec<_> = (0..N).collect();
         // Signed scalar windows are disjoint by construction. Only the two
         // neighbours of -delta (including wraparound) can be matches.
@@ -246,11 +266,21 @@ impl Vault {
             table.push((q - &e.s, j));
         }
         table.sort_unstable();
-        for trial in 1..=self.profile.trial_cap() {
+        let mut sequence = 0;
+        let mut prefixes = Vec::new();
+        for offset in completed..self.profile.trial_cap() {
+            let trial = offset + 1;
+            let (next_sequence, locktime) = search_coordinates(offset);
+            if next_sequence != sequence {
+                sequence = next_sequence;
+                prefixes = make_prefixes(sequence);
+            }
             if (trial - 1) % 128 == 0 {
                 progress(trial - 1);
+                if cancelled() {
+                    return Err("Signing paused.");
+                }
             }
-            let locktime = NONCE_START + trial - 1;
             let mut z1 = BigUint::from_bytes_be(&digest(&prefixes[0], locktime)) % q;
             let mut gates = Vec::with_capacity(H);
             let mut entries = Vec::with_capacity(H);
@@ -319,8 +349,8 @@ impl Vault {
                 continue;
             }
             witness.push(self.script.clone());
-            let tx = serialize(outpoint, locktime, &witness, payment);
-            let stripped = serialize(outpoint, locktime, &[], payment);
+            let tx = serialize(outpoint, locktime, sequence, &witness, payment);
+            let stripped = serialize(outpoint, locktime, sequence, &[], payment);
             let mut txid = transaction::double_hash(&stripped);
             txid.reverse();
             let base = stripped.len();
@@ -337,5 +367,32 @@ impl Vault {
             });
         }
         Err("Search limit reached. Start again with a fresh lock.")
+    }
+}
+
+// Match the reference solver's sequence windows. All locktimes are historical timestamps.
+fn search_coordinates(offset: u64) -> (u32, u32) {
+    const WINDOW: u64 = 1 << 29;
+    (
+        0x8000_0000 | ((offset / WINDOW) as u32 + 1),
+        NONCE_START + (offset % WINDOW) as u32,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn upstream_profiles_and_search_windows() {
+        assert_eq!(
+            Profile::Level80.limits(),
+            [56, 59, 59, 59, 59, 59, 59, 59, 59]
+        );
+        assert_eq!(
+            Profile::Level64.limits(),
+            [58, 59, 59, 59, 59, 59, 59, 59, 59]
+        );
+        assert_eq!(search_coordinates(1 << 29), (0x8000_0002, NONCE_START));
+        assert_eq!(search_coordinates(1 << 32), (0x8000_0009, NONCE_START));
     }
 }

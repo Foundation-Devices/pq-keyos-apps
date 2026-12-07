@@ -6,7 +6,7 @@ use slint_keyos_platform::{
     slint::{Color, ComponentHandle, Model, SharedString, VecModel},
 };
 use std::sync::{mpsc, Arc};
-app_ui2!("Shrinks");
+app_ui2!("SHRINCS");
 mod exchange_quote;
 mod theme;
 // Rehearsal prop for this app's disposable account. Never save manually entered words here.
@@ -155,8 +155,8 @@ impl Session {
     fn view(&self, w: Option<&Wallet>, node: &Node) -> Result<View> {
         let start = || {
             View::new(
-                "Shrinks",
-                "Your Shrinks account",
+                "SHRINCS",
+                "Your SHRINCS account",
                 "Try receiving, sending and recovering funds on the demo network.",
             )
         };
@@ -467,7 +467,7 @@ impl Session {
             }
             _ => {
                 let mut v = View::new(
-                    "Shrinks",
+                    "SHRINCS",
                     format!("{} sats", format_sats(bal)),
                     format!("{} · demo network", usd(bal)),
                 );
@@ -831,7 +831,7 @@ fn dispatch(ui: &AppWindow, queue: &mpsc::Sender<Request>, action: String) {
     if queue.send(Request { action, fields }).is_err() {
         ui.set_working(false);
         ui.set_busy(SharedString::default());
-        ui.set_error("Reopen Shrinks to reconnect to the signing worker.".into());
+        ui.set_error("Reopen SHRINCS to reconnect to the signing worker.".into());
     }
 }
 fn run_worker(weak: slint::Weak<AppWindow>, fs: Arc<FileSystem>, queue: mpsc::Receiver<Request>) {

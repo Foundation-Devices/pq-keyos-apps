@@ -18,7 +18,7 @@ component Action inherits Button {
     full-width: true; foreground: white; background: self.variant == ButtonVariant.secondary ? #555254 : #30aec3; border-radius: LayoutMetrics.control-radius; height: 60px; font-size: 21px; size: ControlSize.md;
 }
 export component AppWindow inherits Window {
-    title: "Shrinks";
+    title: "SHRINCS";
     preferred-width: UISize.screen-width; preferred-height: UISize.screen-height;
     background: #151314;
     in property <string> page-title;
@@ -74,7 +74,7 @@ export component AppWindow inherits Window {
                     vertical-stretch: 0; background: #171416; border-width: 1px; border-color: #534e4e; border-radius: LayoutMetrics.card-radius;
                     VerticalLayout {
                         alignment: start; padding: LayoutMetrics.card-inset; spacing: LayoutMetrics.text-gap;
-                        if root.head == "Your Shrinks account": Image { height: 96px; source: @image-url("../resources/icon.svg"); image-fit: contain; }
+                        if root.head == "Your SHRINCS account": Image { height: 96px; source: @image-url("../resources/icon.svg"); image-fit: contain; }
                         if root.primary == "Send": Caption { text: "Available balance"; }
                         Text { text: root.head; color: #faf9f8; font-family: Theme.font-primary;
                             font-weight: 650; font-size: 31px; wrap: word-wrap; }

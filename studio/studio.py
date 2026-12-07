@@ -13,10 +13,10 @@ ESP = HERE / "target/reference/PQSB/pqai-btc-everything/implementation-app"
 sys.path.insert(0, str(SHR))
 import shrincs_bip_ref
 from verify_proof import check_proof
-from shrinks_metrics import payment_metrics
+from shrincs_metrics import payment_metrics
 
 
-def verify_shrinks(proof):
+def verify_shrincs(proof):
     started = perf_counter()
     result = check_proof(shrincs_bip_ref, proof)
     result["verify_ms"] = (perf_counter() - started) * 1000
@@ -34,20 +34,21 @@ class Studio:
         self.state = dict(pq={"phase":"idle"}, shr=None, height=None, contact=0, error="")
         if recordings:
             recordings.mkdir(parents=True,exist_ok=True)
-            for item in sorted(recordings.glob("shrinks-*.json"), key=lambda p:p.stat().st_mtime, reverse=True):
+            for item in sorted((*recordings.glob("shrincs-*.json"), *recordings.glob("shrinks-*.json")), key=lambda p:p.stat().st_mtime, reverse=True):
                 try:
-                    checked=verify_shrinks(json.loads(item.read_text()))
+                    checked=verify_shrincs(json.loads(item.read_text()))
                     if checked["valid"]:
-                        self.state["shr"]=dict(checked,source="Shrinks · last recorded proof",at=int(item.stat().st_mtime))
+                        self.state["shr"]=dict(checked,source="SHRINCS · last recorded proof",at=int(item.stat().st_mtime))
                         break
                 except (ValueError,TypeError,OSError):
                     continue
 
     def example(self, path):
         if self.recordings:
-            recorded=self.recordings / f"shrinks-{path}.json"
-            if recorded.is_file():
-                return recorded
+            for prefix in ("shrincs", "shrinks"):
+                recorded = self.recordings / f"{prefix}-{path}.json"
+                if recorded.is_file():
+                    return recorded
         return SHR / "demo-proofs" / f"{path}.json"
 
 
@@ -62,7 +63,7 @@ class Studio:
     def pq(self, phase, **fields):
         with self.guard:
             previous = self.state["pq"]
-            if phase in ("idle", "funding", "receive"):
+            if phase in ("idle", "funding", "receive") or ("level" in fields and fields["level"] != previous.get("level")):
                 data = {}
             elif phase == "review" and previous.get("phase") != "review":
                 data = {k: previous[k] for k in ("deposit", "deposit_height") if k in previous}
@@ -71,9 +72,9 @@ class Studio:
             self.state["pq"] = dict(data, phase=phase, **fields)
 
     def shrincs(self, proof, source):
-        checked = verify_shrinks(proof)
-        if self.recordings and source == "Shrinks · USB" and checked["valid"] and "ms" in checked:
-            dest = self.recordings / ("shrinks-"+checked["path"]+".json")
+        checked = verify_shrincs(proof)
+        if self.recordings and source == "SHRINCS · USB" and checked["valid"] and "ms" in checked:
+            dest = self.recordings / ("shrincs-"+checked["path"]+".json")
             tmp = dest.with_suffix(".tmp")
             tmp.write_text(json.dumps(proof))
             tmp.replace(dest)
@@ -102,7 +103,8 @@ def inspect_payment(node, raw, height):
         from qsb2 import scan, tx as bitcoin
         parsed = bitcoin.parse_tx(bytes.fromhex(raw))
         profile = scan.Catalogue().classify(parsed.inputs[0].witness[-1],"segwit")
-        if profile and profile["level"] == 64:
+        if profile and profile["level"] in (64, 80):
+            result["level"] = profile["level"]
             started=perf_counter()
             checks, _ = scan.verify_spend(parsed,raw,0,bytes.fromhex(prev["scriptPubKey"]["hex"]),
                                            sats(prev),profile,"segwit")
@@ -143,7 +145,7 @@ def serve(studio, port):
             resources = {
                 "/": (HERE/"studio.html","text/html; charset=utf-8"),
                 "/icons/espresso.svg": (ROOT/"espresso/resources/icon.svg","image/svg+xml"),
-                "/icons/shrinks.svg": (ROOT/"shrinks/resources/icon.svg","image/svg+xml"),
+                "/icons/shrincs.svg": (ROOT/"SHRINCS/resources/icon.svg","image/svg+xml"),
                 "/passport_camera.js": (SHR/"passport_camera.js","text/javascript"),
                 "/original": (SHR/"verifier.html","text/html; charset=utf-8"),
                 "/examples/stateful": (studio.example("stateful"),"application/json"),
@@ -164,7 +166,7 @@ def serve(studio, port):
                 size=int(self.headers.get("Content-Length",0))
                 if not 0 < size <= 65536: return self.send_error(413)
                 # This result belongs to the requesting tab, separate from the USB proof.
-                result=verify_shrinks(json.loads(self.rfile.read(size)))
+                result=verify_shrincs(json.loads(self.rfile.read(size)))
                 self.reply(200,"application/json",json.dumps(result).encode())
             except (ValueError,TypeError,RecursionError) as e:
                 self.reply(400,"application/json",json.dumps({"error":str(e)}).encode())

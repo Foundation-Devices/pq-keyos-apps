@@ -1,6 +1,6 @@
-# Shrinks for Passport Prime
+# SHRINCS for Passport Prime
 
-Shrinks is a standalone KeyOS research app for trying SHRINCS as a Bitcoin user. The wallet generates and restores keys, signs a payment on each path, verifies the signatures, and tracks unspent outputs on a local demo network. The launcher displays **Shrinks**. The original sphinx emblem is available as [scalable artwork](resources/icon.svg) and a [1024 px PNG](artwork/Shrinks-1024.png).
+SHRINCS is a standalone KeyOS research app for trying SHRINCS as a Bitcoin user. The wallet generates and restores keys, signs a payment on each path, verifies the signatures, and tracks unspent outputs on a local demo network. The launcher displays **SHRINCS**. The original sphinx emblem is available as [scalable artwork](resources/icon.svg) and a [1024 px PNG](artwork/SHRINCS-1024.png).
 
 ## Try the recording sequence
 
@@ -30,7 +30,7 @@ python3 tools/refresh_exchange_quote.py
 foundation pack --release
 ```
 
-Refreshing the quote needs internet access. The last timestamped quote stays in the source if a fetch fails. Build the named installer with `foundation pack --release --out target/keyos/Shrinks.app`. Install via **Settings → Apps → Install App**. Use `foundation sim` to run the hosted app.
+Refreshing the quote needs internet access. The last timestamped quote stays in the source if a fetch fails. Build the named installer with `foundation pack --release --out target/keyos/SHRINCS.app`. Install via **Settings → Apps → Install App**. Use `foundation sim` to run the hosted app.
 
 After the SDK has generated the theme and UI files, run the cryptographic reference and wallet regression tests in the same shell:
 
@@ -45,4 +45,4 @@ The Rust signature implementation and reference vectors come from Foundation’s
 
 ## Shared Mac recording view
 
-For the webcam and live USB signature verification alongside Espresso, start the [shared companion](../studio/README.md) before signing and select **Shrinks**. The computer verifies the public proof using the proposal authors’ Python implementation.
+For the webcam and live USB signature verification alongside Espresso, start the [shared companion](../studio/README.md) before signing and select **SHRINCS**. The computer verifies the public proof using the proposal authors’ Python implementation.

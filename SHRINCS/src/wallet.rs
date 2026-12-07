@@ -53,7 +53,7 @@ pub fn program(s: &str) -> Result<Vec<u8>> {
         bech32::decode(s).map_err(|_| "Check the demo address and checksum.")?;
     let raw = Vec::<u8>::from_base32(&data).map_err(|_| "Invalid address encoding")?;
     if hrp != "b2demo" || variant != Variant::Bech32m || raw.len() != 32 {
-        return Err("Use a Shrinks demo address.".into());
+        return Err("Use a SHRINCS demo address.".into());
     }
     Ok(raw)
 }
