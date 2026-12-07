@@ -1,0 +1,43 @@
+import { Theme, UISize, Images, ControlSize, ButtonVariant } from "@ui/theme.slint";
+import { Button } from "@ui/button.slint";
+import { ProgressBar, ProgressBarTone } from "@ui/progress_bar.slint";
+import { ScrollView } from "std-widgets.slint";
+export { Theme, Images, ControlSize, ButtonVariant }
+component Choice inherits Rectangle {
+    in property <string> label; in property <bool> selected;
+    callback pick();
+    height: 48px; border-radius: 10px; background: selected ? #23483f : #252c2b;
+    border-width: 1px; border-color: selected ? #7fd6ba : #44504d;
+    Text { x: 13px; text: parent.label; color: #eff7f4; font-size: 20px; vertical-alignment: center; }
+    TouchArea {clicked=>{root.pick();}}
+}
+export component AppWindow inherits Window {
+    title: "Ring Bench"; preferred-width: UISize.screen-width; preferred-height: UISize.screen-height; background:#131a19;
+    in-out property <int> profile:0; in-out property <int> runs:1;
+    in property <bool> running; in-out property <string> phase; in-out property <string> result;
+    in property <string> clock;
+    callback run-benchmark(int,int); callback stop();
+    function clear-result(){root.phase="";root.result="";}
+    VerticalLayout {
+        padding-top: UISize.control-center-status-bar-height + 10px; padding-left: 20px; padding-right: 20px; padding-bottom: 17px; spacing: 10px;
+        Text {text:"Ring Bench"; color:#eaf6f1; font-size:32px; font-weight:700;}
+        if !root.running: VerticalLayout {spacing:6px;
+            Choice {label:"Balanced ring · 3,429 bytes";selected:root.profile==0;pick=>{root.profile=0;root.clear-result();}}
+            Choice {label:"Compact ring · 2,561 bytes";selected:root.profile==1;pick=>{root.profile=1;root.clear-result();}}
+            Choice {label:"SHRINCS recovery · 5,777 bytes";selected:root.profile==2;pick=>{root.profile=2;root.clear-result();}}
+            HorizontalLayout {spacing:6px;
+                Choice {label:"1 message";selected:root.runs==1;pick=>{root.runs=1;root.clear-result();}}
+                Choice {label:"3 messages";selected:root.runs==3;pick=>{root.runs=3;root.clear-result();}}
+            }
+        }
+        if root.running: Text {text: root.profile==0 ? "Balanced ring" : root.profile==1 ? "Compact ring" : "SHRINCS recovery";color:#a9e5cf;font-size:24px;}
+        ScrollView {VerticalLayout {alignment:start;spacing:8px;
+            Text {text:root.phase==""?"Sign and verify test messages on this device.":root.phase; color:#c6e3d6;font-size:22px;wrap:word-wrap;}
+            if root.running: ProgressBar {indeterminate:true; show-value-label:false;size:ControlSize.md; tone:ProgressBarTone.primary;}
+            if root.running: Text {text:root.clock; color:white;font-size:34px;}
+            if root.result!="": Text {text:root.result;color:#f5faf8;font-size:22px;wrap:word-wrap;}
+            if root.result!="" && root.runs==3: Text {text:"Median times across 3 messages.";color:#b9cdc5;font-size:18px;}
+        }}
+        Button { height:58px; text:root.running?"Stop benchmark":"Run benchmark"; full-width:true; clicked=>{if(root.running){root.stop();}else{root.run-benchmark(root.profile,root.runs);}} }
+    }
+}

@@ -337,12 +337,12 @@ impl Sha256 {
 
 /// Precomputed SHA-256 midstate after absorbing `pk_seed || [0u8; 48]`.
 #[derive(Clone, Copy)]
-struct PkSeedMidstate {
+pub(crate) struct PkSeedMidstate {
     state: [u32; 8],
 }
 
 impl PkSeedMidstate {
-    fn new(pk_seed: &[u8; N]) -> Self {
+    pub(crate) fn new(pk_seed: &[u8; N]) -> Self {
         let mut state = SHA256_IV;
         let mut block = [0u8; 64];
         block[..N].copy_from_slice(pk_seed);
@@ -352,7 +352,7 @@ impl PkSeedMidstate {
 
     /// Fast single-block hash for `adrs[22] || payload[<=33]` (total <= 55 bytes).
     #[inline(always)]
-    fn hash_adrs_short(&self, adrs: &[u8; 22], payload: &[u8]) -> [u8; N] {
+    pub(crate) fn hash_adrs_short(&self, adrs: &[u8; 22], payload: &[u8]) -> [u8; N] {
         debug_assert!(payload.len() <= 33);
         let mut state = self.state;
         let mut block = [0u8; 64];
@@ -372,7 +372,7 @@ impl PkSeedMidstate {
 
     /// Streaming hash for `adrs[22] || payload` of arbitrary length.
     #[inline]
-    fn hash_adrs_slice(&self, adrs: &[u8; 22], payload: &[u8]) -> [u8; N] {
+    pub(crate) fn hash_adrs_slice(&self, adrs: &[u8; 22], payload: &[u8]) -> [u8; N] {
         let mut h = Sha256::from_midstate(self.state, 64);
         h.update(adrs);
         h.update(payload);

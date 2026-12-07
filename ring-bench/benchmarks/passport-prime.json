@@ -1,0 +1,91 @@
+{
+  "hardware": "Passport Prime",
+  "date": "2026-12-07",
+  "build": "KeyOS release, SDK 1.1.0",
+  "app_hash": "06acb1e00aeff78c5684c0d04886af7c8bfad62a6e304545d96ac8c15756119e",
+  "upstream_revision": "a7f50dd6cb7350d2795037260483747396971be1",
+  "message_fixture": "SHA256(single byte equal to sample index)",
+  "profiles": [
+    {
+      "name": "Balanced ring",
+      "signature_bytes": 3429,
+      "samples": [
+        {
+          "sample": 0,
+          "sign_s": 16.881073,
+          "verify_s": 0.012024,
+          "ring_s": 3.828674,
+          "extra_heap_bytes": 995401
+        },
+        {
+          "sample": 1,
+          "sign_s": 15.253815,
+          "verify_s": 0.011658,
+          "ring_s": 2.989136,
+          "extra_heap_bytes": 77650
+        },
+        {
+          "sample": 2,
+          "sign_s": 17.153107,
+          "verify_s": 0.01297,
+          "ring_s": 4.47467,
+          "extra_heap_bytes": 90469
+        }
+      ]
+    },
+    {
+      "name": "Compact ring",
+      "signature_bytes": 2561,
+      "samples": [
+        {
+          "sample": 0,
+          "sign_s": 124.849335,
+          "verify_s": 0.012878,
+          "ring_s": 44.163757,
+          "extra_heap_bytes": 576560
+        },
+        {
+          "sample": 1,
+          "sign_s": 132.890656,
+          "verify_s": 0.013458,
+          "ring_s": 41.562714,
+          "extra_heap_bytes": 567021
+        },
+        {
+          "sample": 2,
+          "sign_s": 120.489532,
+          "verify_s": 0.012054,
+          "ring_s": 46.684174,
+          "extra_heap_bytes": 568085
+        }
+      ]
+    },
+    {
+      "name": "SHRINCS recovery",
+      "signature_bytes": 5777,
+      "samples": [
+        {
+          "sample": 0,
+          "sign_s": 15.108795,
+          "verify_s": 0.014862,
+          "ring_s": 0.0,
+          "extra_heap_bytes": 53908
+        },
+        {
+          "sample": 1,
+          "sign_s": 14.417175,
+          "verify_s": 0.011749,
+          "ring_s": 0.0,
+          "extra_heap_bytes": 44133
+        },
+        {
+          "sample": 2,
+          "sign_s": 15.293213,
+          "verify_s": 0.012177,
+          "ring_s": 0.0,
+          "extra_heap_bytes": 44103
+        }
+      ]
+    }
+  ]
+}
