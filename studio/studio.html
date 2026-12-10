@@ -11,7 +11,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:c
 <video id="video" aria-label="Live Passport camera" muted autoplay playsinline></video>
 <div class="camera-bar"><button id="toggle" disabled>Start camera</button><select id="sources" aria-label="Camera source"><option value="">Select a camera</option></select><button id="discover">Find cameras</button></div>
 <p id="cameraMessage" role="status">Choose your iPhone camera, then start the preview.</p>
-</section><section class="right"><nav class="tabs" aria-label="Demo"><button id="tabPQ" aria-pressed="true"><img src="/icons/espresso.svg" alt="">Espresso</button><button id="tabSH" aria-pressed="false"><img src="/icons/shrincs.svg" alt="">SHRINCS</button></nav>
+</section><section class="right"><nav class="tabs" aria-label="Demo"><button id="tabPQ" aria-pressed="true"><img src="/icons/espresso.svg" alt="">Espresso</button><button id="tabSH" aria-pressed="false"><img src="/icons/shrincs.svg" alt="">SHRINCS</button><a href="http://127.0.0.1:8766/">SHRINCSnet ↗</a></nav>
 <section id="pq"><div class="eyebrow">Bitcoin Core node · Private regtest</div><h1 id="pqTitle">Waiting for Passport</h1><p class="lede" id="pqInfo">Open Espresso on your Passport to begin.</p>
 <div class="card"><div class="receipt"><i id="pqDot" class="dot"></i><span id="pqCaption">Wallet balance</span></div><div class="money"><span id="pqAmount">—</span> <small>sats</small></div><div id="pqRows"></div>
 <details id="pqEvidence" hidden><summary>Transaction evidence</summary><code id="pqTxid"></code><div class="checks" id="pqChecks"></div></details></div><div class="foot" id="core"></div><p class="error" id="connectionError" hidden></p></section>
