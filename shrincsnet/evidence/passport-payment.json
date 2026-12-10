@@ -1,0 +1,37 @@
+{
+  "txid": "10498543bb0c1a02623b6dca613d35ac7cbcc98c6c01c56bd7f00c4b0f0ff9ba",
+  "profile": "SHRINCS",
+  "kind": 1,
+  "sats": 98000,
+  "fee": 2000,
+  "signature_bytes": 548,
+  "shrincs_bytes": 548,
+  "mode": "stateful",
+  "destination": "tb1z5mnzk6p5wjjfglt4q7mchdkfnm7s89pa6t0klltk3vdfd98qjmlqed4fak",
+  "vbytes": 263,
+  "signed_ms": 67,
+  "status": {
+    "confirmed": true,
+    "block_height": 693,
+    "block_hash": "000001853c0a2def83ac2f26580963578b500a6bc14443fa63ee10e57cb9d8ed",
+    "block_time": 1796858901
+  },
+  "funding": "7f30e510d6f95641f4b6622a7a3ea1c1f7fb92f2dcb2c18b9332bd8dcebc4adc",
+  "witness_leaf": "0xc2",
+  "key_type": "0x01",
+  "hardware": "Passport Prime",
+  "app_version": "0.1.0",
+  "app_hash": "741e7bd85c3df3844f430284fcca1531b7febc0838c853ac301d1987a8dfc6eb",
+  "reference_commit": "d8b78453361927175ce9c3c4465bd9294659f26a",
+  "network": "SHRINCSnet custom signet",
+  "funding_vout": 0,
+  "funding_sats": 100000,
+  "receive_address": "tb1z26wex4fqwuwu4dpapam0uhcmaa5rqr57603htx2rc9hqf6t50jpqz6d6mn",
+  "explorer": "https://mempool.shrincsnet.com/tx/10498543bb0c1a02623b6dca613d35ac7cbcc98c6c01c56bd7f00c4b0f0ff9ba",
+  "witness_element_bytes": [
+    549,
+    51,
+    65
+  ],
+  "weight": 1049
+}

@@ -1,0 +1,17 @@
+{
+  "txid": "27b253591682a15b349aba850b92a6b7d2badf6728ee174068b966dafa0f7a84",
+  "profile": "SHRINCS + P-521 + secp256k1",
+  "kind": 7,
+  "sats": 96000,
+  "fee": 2000,
+  "signature_bytes": 5973,
+  "shrincs_bytes": 5777,
+  "mode": "stateless",
+  "destination": "tb1z26wex4fqwuwu4dpapam0uhcmaa5rqr57603htx2rc9hqf6t50jpqz6d6mn",
+  "vbytes": 1644,
+  "signed_ms": 14722,
+  "status": {
+    "confirmed": false
+  },
+  "funding": "10498543bb0c1a02623b6dca613d35ac7cbcc98c6c01c56bd7f00c4b0f0ff9ba"
+}

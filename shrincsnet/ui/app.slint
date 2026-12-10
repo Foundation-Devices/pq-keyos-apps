@@ -1,0 +1,29 @@
+import { Theme, UISize, Images, ControlSize, ButtonVariant } from "@ui/theme.slint";
+import { Button } from "@ui/button.slint";
+import { ScrollView } from "std-widgets.slint";
+import { ProgressBar, ProgressBarTone } from "@ui/progress_bar.slint";
+export { Theme, Images, ControlSize, ButtonVariant }
+export component AppWindow inherits Window {
+    title: "SHRINCSnet"; preferred-width: UISize.screen-width; preferred-height: UISize.screen-height; background:#171b20;
+    in property <string> heading; in property <string> detail; in property <string> address;
+    in property <string> primary; in property <string> secondary; in property <string> choice;
+    in property <bool> waiting; in property <bool> busy;
+    callback act(string);callback fragment(string);
+    incoming := FocusScope { key-pressed(e)=>{if root.waiting {root.fragment(e.text);return accept;}return reject;} }
+    changed waiting=>{if root.waiting{incoming.focus();}}
+    VerticalLayout {padding-left:22px;padding-right:22px;padding-top:UISize.control-center-status-bar-height+8px;padding-bottom:18px;spacing:12px;
+        HorizontalLayout {height:55px;spacing:10px;alignment:start;
+            Image {width:50px;height:50px;source:@image-url("../resources/icon.svg");image-fit:contain;}
+            Text {text:"SHRINCSnet";color:#ffe3ca;font-size:27px;font-weight:650;vertical-alignment:center;}
+        }
+        ScrollView {VerticalLayout {alignment:start;spacing:14px;
+            Text {text:root.heading;color:white;font-weight:650;font-size:30px;wrap:word-wrap;}
+            Text {text:root.detail;color:#e0d8d2;font-size:21px;wrap:word-wrap;}
+            if root.address!="": Text{text:root.address;color:#b6dfdc;font-size:18px;wrap:char-wrap;}
+            if root.busy: ProgressBar {indeterminate:true;show-value-label:false;size:ControlSize.md;tone:ProgressBarTone.primary;}
+        }}
+        if root.choice!="": Button {text:root.choice;full-width:true;height:52px;variant:ButtonVariant.secondary;clicked=>{root.act("choice");}}
+        if root.secondary!="": Button {text:root.secondary;full-width:true;height:52px;variant:ButtonVariant.secondary;clicked=>{root.act("secondary");}}
+        if root.primary!="": Button {text:root.primary;full-width:true;height:60px;clicked=>{root.act("primary");}}
+    }
+}
